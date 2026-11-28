@@ -47,7 +47,7 @@
       "id": "F-004",
       "title": "Per-selection text styling in the text editor",
       "status": "in_progress",
-      "notes": "Own code done+tested (TextSpans, TextSelection, HighlightPartsDialog); NOTHING hooked into the app yet. Recon: font setter = e1DE3X; colour/size/weight setters not found. Needs: Text-tab hook, setter routing, project JSON key, renderer hook, emulator flow. | SESSION10 REDESIGN: no own dialog/controls; scope EXISTING controls to native text selection. Highlight dialog to be retired."
+      "notes": "Selection tracker (survives editor close) + Fill routing verified on emulator main-30 (span stored). Renderer hook (KY6znr) is not on the preview path, so nothing is drawn yet. See FINDINGS 2026-11-28T00:50Z."
     },
     {
       "id": "F-005",
@@ -67,7 +67,8 @@
     "F-002"
   ],
   "next_steps": [
-    "F-004: recon Fill/colour setter (Style tab) and route via TextSpans when SelectionTracker has a partial range; then font family, size mixed display, persistence, export check",
+    "F-004: locate real preview text draw path (not KY6znr), move renderer hook, add redraw/invalidation, re-run flow f004",
+    "F-004: font family, mixed size display, indicator for active highlight, export check",
     "F-005 true radial explosion",
     "F-001 MSPACK (last)",
     "phone confirmations F-002/F-003/F-005"
@@ -112,6 +113,6 @@
       "SIGNING_STORE_PASSWORD"
     ]
   },
-  "last_updated": "2026-11-28T20:04:27Z",
-  "last_session_note": "Session 11: fixed build (scaleSizes public), release v1.0.38 out. Emulator main-26 on sf.38: no crash, but Fill=yellow after closing the editor recoloured the WHOLE text (selection not scoped). Colour setter still not hooked; next = recon colour setter (Style tab Fill row) and route through StyleCopyHook."
+  "last_updated": "2026-11-28T20:33:22Z",
+  "last_session_note": "Session 11: F-004 selection tracking + Fill routing now WORK on emulator (span stored). Preview does not draw the span: TextSpanHook (KY6znr) never runs on the preview path. Next: find the real preview text draw path and invalidation. See FINDINGS 00:50."
 }
