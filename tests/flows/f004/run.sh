@@ -28,6 +28,8 @@ PY
 # F-004 step 1 flow: add a Text layer, open the new "Highlight parts" row, paint, pick a colour
 adb shell input tap 396 2068; sleep 4; shot 10_text_added
 tap_text "Highlight parts"; sleep 3; shot 11_dialog_open
+adb shell input swipe 335 572 455 572 600; sleep 2; shot 12_painted
+adb shell input tap 796 2108; sleep 3; shot 13_after_ok_picker
 adb logcat -d > "$O/logcat.txt"
 grep -E "FATAL EXCEPTION|AndroidRuntime|SaltyFlaw" "$O/logcat.txt" | head -80 > "$O/crash_lines.txt"
 adb shell dumpsys package $PKG | grep -E "versionName|versionCode" > "$O/version.txt"
