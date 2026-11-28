@@ -35,6 +35,8 @@ adb shell input keyevent KEYCODE_MOVE_END
 for i in 1 2 3 4 5; do adb shell input keycombination KEYCODE_SHIFT_LEFT KEYCODE_DPAD_LEFT; done; sleep 1; shot 13_selected
 adb shell input keyevent KEYCODE_BACK; sleep 2; shot 14_after_back
 adb shell input tap 489 1551; sleep 3; shot 15_style_tab
+adb shell input tap 647 1663; sleep 3; shot 16_fill_yellow
+adb logcat -d | grep -i "SaltyFlaw" | tail -20 > "$O/sf_log.txt"
 adb logcat -d > "$O/logcat.txt"
 grep -E "FATAL EXCEPTION|AndroidRuntime|SaltyFlaw" "$O/logcat.txt" | head -80 > "$O/crash_lines.txt"
 adb shell dumpsys package $PKG | grep -E "versionName|versionCode" > "$O/version.txt"
