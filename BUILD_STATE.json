@@ -35,7 +35,7 @@
       "id": "F-003",
       "title": "Preview channel view switcher (Normal / Red / Green / Blue / Alpha)",
       "status": "in_progress",
-      "notes": "Implemented (ChannelView + patches/F-003); awaiting CI build + rebase self-test. Not tested on a phone."
+      "notes": "v1.0.9 built, but Victor sees no change on phone (menu hook may be on a different button). Not verified. See FINDINGS."
     },
     {
       "id": "F-004",
@@ -61,11 +61,10 @@
     "F-002"
   ],
   "next_steps": [
-    "Verify CI green for F-002 fix + F-003, cut release",
-    "Victor to confirm F-002 on phone (then DEBUG_TOASTS=false)",
-    "F-004",
-    "F-005",
-    "F-001"
+    "Get screenshot/menu contents from Victor",
+    "Re-anchor F-002 on marker lambda LuhUewcC idx1 (clickable hook) or correct button",
+    "Re-check F-003 button",
+    "Then F-004, F-005, F-001"
   ],
   "decisions": [
     "icon-mono-source.jpg corresponds to attachment 1795848045832_8b32f5a1.jpg (black-on-white mark)",
@@ -106,5 +105,5 @@
     ]
   },
   "last_updated": "2026-11-28T10:21:39Z",
-  "last_session_note": "Fixed F-002 long-press picker bug; pushing to trigger CI. F-003 build still needs CI verification; then F-004, F-005, F-001."
+  "last_session_note": "Both F-002 and F-003 failed on device; diagnosing which on-screen elements the hooks are on. Waiting on Victor screenshot + App info version + grid menu contents before building again."
 }
