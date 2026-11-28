@@ -12,12 +12,13 @@ public final class TextSpanHook {
     private static final class Entry { int base, applied; }
     private static final WeakHashMap<Paint, Entry> SEEN = new WeakHashMap<Paint, Entry>();
 
-    private static int logged;
+    private static int logged, calls;
 
     private TextSpanHook() {}
 
     public static void apply(CharSequence text, int index, Paint paint) {
         try {
+            if (calls < 2 || (!SpanStore.isEmpty() && calls < 8)) { calls++; SfLog.i("F004 render call idx=" + index + " empty=" + SpanStore.isEmpty() + " len=" + (text == null ? -1 : text.length())); }
             if (SpanStore.isEmpty() || paint == null || text == null) return;
             if (paint.getStyle() != Paint.Style.FILL) return;
             TextSpans.Span st = SpanStore.get(text.toString()).styleAt(index);

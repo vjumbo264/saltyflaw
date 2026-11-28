@@ -51,6 +51,7 @@ public final class StyleCopyHook {
             if (st.hasStyle()) next = next.apply(r[0], r[1], st);
             if (sz != null) next = scaleSizes(next, r[0], r[1], ((Float) o[1]).floatValue(), sz.floatValue());
             SpanStore.put(c, text, next);
+            SfLog.i("F004 span stored spans=" + next.list().size() + " empty=" + SpanStore.isEmpty());
             return true;
         } catch (Throwable t) {
             return false;
