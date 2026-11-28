@@ -228,3 +228,8 @@ Append-only engineering notebook. Newest entries at the bottom. Never delete old
 - Renderer: `LbnjhuuwC.KY6znr(Bitmap,String,FreRmB,ArrayList,DuKQPd,JJFFF)V` draws one glyph run per char: first drawTextRun = FILL paint (v10), second = stroke/other. v2=text, v3=char index. Hook goes before the first call.
 - Text tab = `P1W9hL0.MT6KOG0(String text, Modifier, String fontFamily, ...)`; text row = `zLcQj9tD.URJ8dKDdJ(String,Modifier,Composer,I)`, font row = `zLcQj9tD.fzZ6OQ2f`. Row composable reused: `P1W9hL0.JRlVn4f(String,String,Z,pMq06i,Composer,I)`; Unit = `VwVEEfjrp.fzZ6OQ2f`.
 - Patch `patches/F-004/apply.py` applies cleanly on a fresh decompile (checked locally). Next: CI build, emulator flow (text layer -> Highlight parts -> paint -> pick colour -> screenshot), then font family, persistence in project JSON, export check.
+
+### 2026-11-28T19:10:00Z — Session 9: Highlight row must not be a switch (Victor)
+- emu/60 showed the first row was a switch (JRlVn4f). Wrong control: it opens a window, so it must look like a navigation row. Prototype re-read: preview box + Edit Text / Highlight Parts buttons + scope badge.
+- Fix: row now uses F-003's switch-less clone `rWL1s0.sfChannelRow(icon,title,subtitle,Z,cb,composer,I)` (whole row tappable) with an own two-circle icon (HighlightIcons, generated like ChannelIcons). F-004 depends on F-003 running first (F004_NEEDS_F003_ROW).
+- Chip composable `zLcQj9tD.KUafst(String,pMq06i,AkmZSXMh,pMq06i,composer,II)` looked like a button candidate but its parameter meaning is unclear; not used.

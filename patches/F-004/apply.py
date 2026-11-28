@@ -159,34 +159,57 @@ def patch_text_tab(work: Path) -> str:
     ct = ct[:m.end()] + ins + ct[m.end():]
     cf.write_text(ct, encoding="utf-8")
 
-    # row composable: unique static (String, String, Z, <callback>, <composer>, I)V
-    cands = []
+    # row composable: the switch-less, whole-row-tappable row clone that F-003 generates (icon, title, subtitle, Z, callback, composer, int)
+    rcls = rname = cbname = None
     for f in smali_files(work):
-        s = read(f)
-        for rm in re.finditer(r"^\.method public static final (\w+)\(Ljava/lang/String;Ljava/lang/String;ZL([\w$/]+);%s I?\)V".replace(" I?", "I") % re.escape(comp), s, re.M):
-            if is_function1(work, rm.group(2)):
-                cands.append((re.search(r"^\.class [^\n]*? (L[\w$/]+;)", s, re.M).group(1), rm.group(1), rm.group(2)))
-    if len(cands) != 1:
-        raise AnchorError("F004_ROW_COMPOSABLE", f"expected one (String,String,boolean,callback,composer,int) composable, found {len(cands)}")
-    rcls, rname, cbname = cands[0]
+        t2 = read(f)
+        rm = re.search(r"^\.method public static final sfChannelRow\((L[\w$/]+;)Ljava/lang/String;Ljava/lang/String;ZL([\w$/]+);%sI\)V" % re.escape(comp), t2, re.M)
+        if rm:
+            rcls = re.search(r"^\.class [^\n]*? (L[\w$/]+;)", t2, re.M).group(1)
+            icon_t, cbname = rm.group(1), rm.group(2)
+            break
+    if not rcls:
+        raise AnchorError("F004_NEEDS_F003_ROW", "row clone sfChannelRow (made by patch F-003, which must run first) not found")
+    rname = "sfChannelRow"
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("f003apply", str(Path(__file__).resolve().parent.parent / "F-003" / "apply.py"))
+    f3 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(f3)
+    kit = f3.discover_icon_kit(work)
     ucls, ufld = find_unit(work)
+    icons = f3.gen_icons(kit, (ucls, ufld)).replace("ChannelIcons", "HighlightIcons").replace('"ChannelView"', '"HighlightParts"')
+    icons = icons.replace("# F-003: own 'channel view' icon (three overlapping circles, same stroke style as the app's icons).",
+                          "# F-004: own 'highlight parts' icon (two overlapping circles, app icon stroke style). Placeholder art.")
+    ci = icons.index("    const/high16 v1, 0x41100000")
+    cj = icons.index("    :ret")
+    icons = icons[:ci] + f"""    const/high16 v1, 0x41100000    # 9.0f
+    const/high16 v2, 0x41400000    # 12.0f
+    const/high16 v3, 0x40a00000    # 5.0f
+    invoke-static {{p1, v1, v2, v3}}, {kit['pcls']}->{kit['circle']}({kit['pb']}FFF)V
+    const/high16 v1, 0x41700000    # 15.0f
+    invoke-static {{p1, v1, v2, v3}}, {kit['pcls']}->{kit['circle']}({kit['pb']}FFF)V
+""" + icons[cj:]
     out = cf.parent / "com/motionsalt/saltyflaw"
     out.mkdir(parents=True, exist_ok=True)
+    (out / "HighlightIcons.smali").write_text(icons, encoding="utf-8")
+    iv = kit["iv"]
     (out / "HighlightRow.smali").write_text(f""".class public final {PKG}/HighlightRow;
 .super Ljava/lang/Object;
 
-# F-004: draws the 'Highlight parts' row (the app's own row composable) under the text row.
+# F-004: 'Highlight parts' row under the text row: whole-row tap opens the Highlight Parts window (no switch).
 .method public static render(Ljava/lang/String;{comp})V
-    .locals 6
-    const-string v0, "Highlight parts"
+    .locals 8
+    invoke-static {{}}, {PKG}/HighlightIcons;->get(){iv}
+    move-result-object v0
+    const-string v1, "Highlight parts"
     invoke-static {{p0}}, {PKG}/HighlightHook;->subtitle(Ljava/lang/String;)Ljava/lang/String;
-    move-result-object v1
-    const/4 v2, 0x0
-    new-instance v3, {PKG}/HighlightRowClick;
-    invoke-direct {{v3, p0}}, {PKG}/HighlightRowClick;-><init>(Ljava/lang/String;)V
-    move-object v4, p1
-    const/4 v5, 0x0
-    invoke-static/range {{v0 .. v5}}, {rcls}->{rname}(Ljava/lang/String;Ljava/lang/String;ZL{cbname};{comp}I)V
+    move-result-object v2
+    const/4 v3, 0x0
+    new-instance v4, {PKG}/HighlightRowClick;
+    invoke-direct {{v4, p0}}, {PKG}/HighlightRowClick;-><init>(Ljava/lang/String;)V
+    move-object v5, p1
+    const/4 v6, 0x0
+    invoke-static/range {{v0 .. v6}}, {rcls}->{rname}({icon_t}Ljava/lang/String;Ljava/lang/String;ZL{cbname};{comp}I)V
     return-void
 .end method
 """, encoding="utf-8")
@@ -211,7 +234,7 @@ def patch_text_tab(work: Path) -> str:
     return-object v1
 .end method
 """, encoding="utf-8")
-    return f"{cf.name} (row after {hcls}->{tname}, row fn {rcls}->{rname}, callback {cbname})"
+    return f"{cf.name} (row after {hcls}->{tname}, row clone {rcls}->{rname}, callback {cbname})"
 
 
 def main() -> None:
