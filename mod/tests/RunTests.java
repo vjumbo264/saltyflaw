@@ -30,6 +30,7 @@ public final class RunTests {
         MarkerClickHookTests.run();
         ChannelViewTests.run();
         TextSpansTests.run();
+        TextSelectionTests.run();
         System.out.println("All SaltyFlaw JVM unit tests passed.");
     }
 }

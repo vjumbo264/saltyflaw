@@ -47,7 +47,7 @@
       "id": "F-004",
       "title": "Per-selection text styling in the text editor",
       "status": "in_progress",
-      "notes": "Step 1 TextSpans done. UI probed: inline edit bar above keyboard hides Font/Size/colour controls (see FINDINGS). Next: locate bar class, add styling strip bound to selection, serializer key, renderer hook (LbnjhuuwC)."
+      "notes": "Logic done+tested: TextSpans, TextSelection. UI follows Victor prototype (docs/reference/f004-ui-prototype.html): Highlight Parts modal + scope badge. Next: HighlightPartsDialog (Java), Text-tab smali hook, serializer key, renderer hook."
     },
     {
       "id": "F-005",
@@ -113,5 +113,5 @@
     ]
   },
   "last_updated": "2026-11-28T15:41:28Z",
-  "last_session_note": "Session 8: F-004 UI probe done; designing selection styling strip above the edit bar."
+  "last_session_note": "Session 8: saved Victor UI prototype; TextSelection+tests pushed; next HighlightPartsDialog."
 }
