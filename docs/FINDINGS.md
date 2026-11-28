@@ -151,3 +151,9 @@ Append-only engineering notebook. Newest entries at the bottom. Never delete old
 - NEW PROBLEM (confirmed by `04e_channel_alpha.png`): Alpha view is solid white across the whole viewport, including outside the layer rectangle. The frame is cleared to the project background colour with alpha 1, so frame alpha is always 1 and Alpha view can never show transparency in a default project. Proposed fix: while mode==Alpha clear with alpha 0 (or treat background as transparent) in the post pass/hook; verify with a Shape layer (transparent surround) in the flow.
 - Not yet exercised by the flow: Green. F-002 flow still shows long-press on Mark behaves like a tap (real Mark button not found).
 - Tooling note: a single bash call is killed after 300 s; poll Actions in <=4 min chunks. Pushing a branch `emu/<n>` after the main build is green runs the emulator against the latest release.
+
+### 2026-11-28T15:10:00Z — Session 7: public-readiness audit, then repo made PUBLIC (Victor's explicit instruction)
+- Audit before going public: no token in tree or history (`git log -S` on the token prefix empty; `scripts/secret_scan.py` ok on 83 files); `docs/BUILD_PROMPT.md` is a redacted summary; no apk/dex/so/keystore/smali tracked; no `pull_request_target`; workflows trigger only on push to main (+ manual).
+- BLOCKER FOUND AND FIXED: the public repo's releases held three copies of the untouched original KeyFlaw APK (`reference-keyflaw-original`, `-selftest`, `-selftest-f002`). Deleted those releases and tags (HTTP 204). The original remains only in private `saltyflaw-reference` release `keyflaw-1.6.0`. Removed the obsolete one-time `migrate-reference.yml`.
+- Remaining public assets: only SaltyFlaw-built APKs (`saltyflaw-*`), which is what the approved mod programme allows.
+- Caveat: GitHub Actions run logs/artifacts from earlier runs stay readable once public; earlier sessions masked secrets, and nothing sensitive was found in the files above.
