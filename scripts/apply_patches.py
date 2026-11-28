@@ -10,7 +10,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-FEATURE_ORDER = ["F-000", "F-002", "F-003", "F-004", "F-005", "F-001"]
+FEATURE_ORDER = ["F-000", "F-002", "F-003", "F-UI", "F-004", "F-005", "F-001"]
 
 
 def main() -> None:

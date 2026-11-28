@@ -62,3 +62,7 @@ Every patch script under `patches/<feature-id>/apply.py` uses **semantic pattern
 - Enum keys used by name via `valueOf`: POSITION ROTATION SCALE OPACITY FROM_OPACITY FROM_POS_X FROM_POS_Y
   FROM_SCALE FROM_ROTATION WIGGLE_POS_X WIGGLE_POS_Y WIGGLE_ROTATION WIG_RATE WIG_CORRELATION.
 - Weak points: the combination of the Wiggly selector with the range sweep (behaviour, not an anchor).
+
+## F-UI
+- Manifest launcher activity (MAIN/LAUNCHER) smali + its `.super`; `Activity.dispatchTouchEvent` (framework).
+- Runtime (UiHooks): Compose accessibility content-descriptions "Mark" and "Grid & guides..." (prefix), text "Pinch to zoom" (popup visible).
