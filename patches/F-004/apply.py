@@ -295,7 +295,7 @@ def patch_text_model_copy(work: Path) -> str:
                 f"    iget-object v{e}, {base}, L{cls};->{fields[0x200][1]}:Ljava/lang/String;\n")
     nloc = int(mm.group(3))
     old_reg = nloc  # new local, holds the source model
-    start = ("    move-object/from16 v%d, p0\n" % old_reg + loads((0, 1, 2, 4, 5), "p0") +
+    start = ("    move-object/from16 v%d, p0\n" % old_reg + "    move-object/from16 v6, p0\n" + loads((0, 1, 2, 4, 5), "v6") +
              f"    invoke-static/range {{v0 .. v5}}, {PKG}/StyleCopyHook;->begin(Ljava/lang/String;FJLjava/lang/Object;Ljava/lang/String;)V\n\n")
     # end: right before the final return-object v0
     rets = list(re.finditer(r"\n(\s*)return-object v0\n", body))
