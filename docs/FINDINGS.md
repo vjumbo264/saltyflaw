@@ -42,3 +42,12 @@ Append-only engineering notebook. Newest entries at the bottom. Never delete old
 
 ### 2026-11-28T09:19:30Z — Setting up local analysis toolchain & inspecting KeyFlaw APK for F-002
 - Intent: Download portable JDK 17, `apktool_2.10.0.jar`, and `jadx-1.5.1.zip` to `/tmp/tools` (outside git) and decompile `/tmp/keyflaw-original.apk` to inspect `TimelineBookmarkHelper`, `klpKJ`, marker serialization, and color pickers for F-002.
+
+### 2026-11-28T10:30:00Z — F-002 design confirmed (anchors)
+- Toggle lambda is `LuhUewcC` (pswitch): finds marker within tolerance of playhead -> `v61bO.remove`, else `new wTEky(time)` + `v61bO.add` + sort. Hook point = right after the `add`.
+- Marker drawing is in `W0PruL` (two per-marker loops): loop A draws chip (rounded rect via `HlskmluO6.dZoFh`, line, label) and loop B draws line (`SZCC6Zxc`) + triangle (`ypTveBL`). Both use the theme color `hwI6Aon.zKR3n9rp:J` (general accent, also used elsewhere; so we override only INSIDE these loops, per marker, via `MarkerColors.colorFor(timeMs, defaultColor)`; Compose Color long = (argb & 0xFFFFFFFF) << 32).
+- Long-press: `androidx.compose.foundation.ACLjbSF1.KUafst(Modifier, onLongClick, onClick)` builds `CombinedClickableElement(onClick=p2, onLongClick=p1, null, true)` (verified via ctor field mapping in CombinedClickableElement/FWNSXDh). Plan: in `TimelineBookmarkHelper.attachClickable` replace the `URJ8dKDdJ` clickable call with `KUafst(p0, MarkerLongClick.INSTANCE, TimelineBookmarkHelper.INSTANCE)`; `MarkerLongClick` is a generated smali class implementing the obfuscated `() -> Unit` interface (`AkmZSXMh`, found via TimelineBookmarkHelper `.implements`).
+- Existing picker: `LayerStyleUiHelper.openColorPickerDialog(Context,String,int,ColorPickListener)` (private static; `ColorPickListener.onColorSelected(I)V`). Mod calls it reflectively via Proxy (no compile dependency).
+- Persistence: JSON `V4OqIRqw.KY6znr(Object value,String key)` (null value removes key), `MT6KOG0(String)` returns "" when missing. Save hook in `f7rngDW` after the "markers" put; load hook before `const-string "markerColors"`-less marker read ("markers" at the load site). Value is a string "time:argb;..." under key `markerColors`.
+- Known limits: markers whose time is edited (new wTEky) lose color; stale entries are harmless (overwritten on create). Button tint not done yet.
+- JVM tests: sandbox has no javac binary but `java -m jdk.compiler/com.sun.tools.javac.Main -source 11 -target 11` works.
