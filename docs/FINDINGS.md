@@ -107,3 +107,7 @@ Append-only engineering notebook. Newest entries at the bottom. Never delete old
 - Text animations are PRESETS: `C8eVEIl` clinit builds 18 `Qg2HQxDxJ(id,label,category IN/OUT/LOOP,builder EVUO1)`; builders are `Dmla8(int)` lambdas (packed-switch) producing an AE-style animator spec `jsP2owN` (property set from enum z2LjyzOcW: POSITION/ROTATION/SCALE/OPACITY/...; params keyed by enum zRCXmpJf: FROM_POS_X/Y, FROM_SCALE, FROM_ROTATION, FROM_OPACITY, WIGGLE_*, WIG_*, SEL_*; setter `jsP2owN.KUafst(zRCXmpJf,F)`; timing sweep `C8eVEIl.JRlVn4f(spec,startMs,endMs,isIn)`).
 - Qg2HQxDxJ ctor stores the LABEL (2nd arg) and drops the id (1st) -> presets are identified by label.
 - Implemented as a new preset appended to the list via hook; generated smali `ExplosionBuilder` with try/catch fallback. Unknown until phone test: wiggly selector + sweep interplay, units of FROM_SCALE/ROTATION.
+
+### 2026-11-28T12:55:00Z — Victor's explosion prototype saved (session 4)
+- Saved to `docs/reference/text-explosion-studio.html`, behaviour distilled in `docs/TEXT_EXPLOSION_SPEC.md`. Current F-005 preset only APPROXIMATES it (no radial-from-centre); next AI should either keep tuning the preset values or hook per-glyph transforms for true radial motion.
+- Victor: earlier AI sessions reported features that never appeared on his phone. Rule: no item `done` without proof the feature is reachable on screen (emulator flow or Victor's confirmation). I have NOT run the app this session (no emulator probe done yet; F-000B still open).

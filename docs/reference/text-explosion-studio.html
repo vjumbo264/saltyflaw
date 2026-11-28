@@ -1,0 +1,1980 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>After Effects — Text Explosion Simulator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&family=Montserrat:wght@700;900&family=Oswald:wght@700&family=Playfair+Display:wght@700;900&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            ae: {
+              bg: '#161616',
+              panel: '#232323',
+              header: '#1d1d1d',
+              border: '#323232',
+              input: '#141414',
+              accent: '#2d8ceb',
+              accentHover: '#459cf2',
+              text: '#d4d4d4',
+              muted: '#858585',
+              playhead: '#3b99fc',
+              keyframe: '#e5a93b'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Custom After Effects UI Scrollbars & Range Inputs */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #1a1a1a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #3a3a3a;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #505050;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: #141414;
+      height: 4px;
+      border-radius: 2px;
+      border: 1px solid #323232;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 10px;
+      height: 12px;
+      background: #8e8e8e;
+      border: 1px solid #111;
+      border-radius: 2px;
+      cursor: ew-resize;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      background: #2d8ceb;
+    }
+
+    /* Transparency Checkerboard */
+    .checkerboard {
+      background-color: #181818;
+      background-image: 
+        linear-gradient(45deg, #222222 25%, transparent 25%), 
+        linear-gradient(-45deg, #222222 25%, transparent 25%), 
+        linear-gradient(45deg, transparent 75%, #222222 75%), 
+        linear-gradient(-45deg, transparent 75%, #222222 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+    }
+
+    .ae-scrub-value {
+      color: #4aa3ff;
+      cursor: ew-resize;
+      user-select: none;
+    }
+    .ae-scrub-value:hover {
+      text-decoration: underline;
+    }
+
+    /* Keyframe Diamond */
+    .keyframe-diamond {
+      width: 9px;
+      height: 9px;
+      transform: rotate(45deg);
+      border: 1px solid #111;
+      transition: transform 0.1s ease;
+    }
+    .keyframe-diamond:hover {
+      transform: rotate(45deg) scale(1.25);
+    }
+  </style>
+</head>
+<body class="bg-ae-bg text-ae-text font-sans text-xs antialiased h-screen flex flex-col overflow-hidden select-none">
+
+  <!-- Top Application Menu Bar -->
+  <header class="h-9 bg-ae-header border-b border-ae-border px-3 flex items-center justify-between shrink-0">
+    <div class="flex items-center gap-3">
+      <div class="flex items-center gap-1.5">
+        <div class="w-5 h-5 rounded bg-[#00005b] border border-[#9999ff]/40 flex items-center justify-center text-[#9999ff] font-bold text-[10px] tracking-tighter">
+          Ae
+        </div>
+        <span class="font-semibold text-gray-200 tracking-tight">Text Explosion Studio</span>
+      </div>
+      <span class="text-ae-border">|</span>
+      <div class="hidden sm:flex items-center gap-2 text-[11px] text-ae-muted">
+        <span class="px-1.5 py-0.5 rounded bg-ae-panel border border-ae-border text-gray-300">Comp: Main_Explosion (1280×720)</span>
+        <span>30.00 fps</span>
+        <span>Duration: 0:00:05:00</span>
+      </div>
+    </div>
+
+    <!-- Preset & Quick Actions -->
+    <div class="flex items-center gap-2">
+      <label class="text-[11px] text-ae-muted hidden md:inline">Animation Preset:</label>
+      <select id="quickPresetSelect" class="bg-ae-input border border-ae-border rounded px-2 py-1 text-[11px] text-gray-200 focus:outline-none focus:border-ae-accent">
+        <option value="polly_classic">CC Pixel Polly — Classic Shatter</option>
+        <option value="polly_micro">CC Pixel Polly — Fine Dust & Sparks</option>
+        <option value="polly_zero_g">CC Pixel Polly — Zero-G Float Blast</option>
+        <option value="animator_explode">Text Animator — Explode Out (Per-Char)</option>
+        <option value="animator_word">Text Animator — Word Blast (Z-Zoom)</option>
+        <option value="animator_implode">Text Animator — Reverse Implode In</option>
+      </select>
+      <button id="resetAllBtn" class="px-2.5 py-1 bg-ae-panel hover:bg-[#2f2f2f] border border-ae-border rounded text-[11px] text-gray-200 transition">
+        Reset
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workspace Area -->
+  <div class="flex-1 flex flex-col lg:flex-row min-h-0 overflow-hidden">
+
+    <!-- LEFT PANEL: Effect Controls (After Effects Authentic Twirl-Down Inspector) -->
+    <aside class="w-full lg:w-[340px] xl:w-[370px] bg-ae-panel border-b lg:border-b-0 lg:border-r border-ae-border flex flex-col min-h-0 max-h-[42vh] lg:max-h-none shrink-0">
+      <!-- Panel Tabs -->
+      <div class="h-8 bg-ae-header border-b border-ae-border px-2 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-1">
+          <button id="tabEffectsBtn" class="px-2.5 py-1 rounded-t text-[11px] font-medium bg-ae-panel text-white border-t border-x border-ae-border">
+            Effect Controls
+          </button>
+          <button id="tabCharacterBtn" class="px-2.5 py-1 rounded-t text-[11px] font-medium text-ae-muted hover:text-gray-200">
+            Character & Text
+          </button>
+        </div>
+        <span class="text-[10px] font-mono text-ae-accent">fx: Active</span>
+      </div>
+
+      <!-- Engine Switcher -->
+      <div class="p-2.5 bg-[#1f1f1f] border-b border-ae-border shrink-0">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-[10px] uppercase tracking-wider text-ae-muted font-semibold">AE Explosion Engine</span>
+          <span id="engineBadge" class="text-[10px] px-1.5 py-0.2 bg-ae-accent/20 text-ae-accent rounded border border-ae-accent/30">Simulation</span>
+        </div>
+        <div class="grid grid-cols-2 gap-1 bg-ae-input p-1 rounded border border-ae-border">
+          <button id="modePollyBtn" class="py-1 px-2 rounded text-[11px] font-medium bg-ae-accent text-white transition">
+            CC Pixel Polly
+          </button>
+          <button id="modeAnimatorBtn" class="py-1 px-2 rounded text-[11px] font-medium text-ae-muted hover:text-white transition">
+            Text Animator
+          </button>
+        </div>
+      </div>
+
+      <!-- TAB 1: EFFECT CONTROLS CONTENT -->
+      <div id="effectsPanelContent" class="flex-1 overflow-y-auto p-2.5 space-y-2.5">
+
+        <!-- CC PIXEL POLLY CONTROLS -->
+        <div id="pollyControlsGroup" class="space-y-2">
+          <div class="flex items-center justify-between bg-ae-header px-2 py-1.5 rounded border border-ae-border">
+            <div class="flex items-center gap-1.5">
+              <span class="text-ae-accent font-bold">fx</span>
+              <span class="font-semibold text-gray-200">CC Pixel Polly</span>
+            </div>
+            <span class="text-[10px] text-ae-muted">Simulation</span>
+          </div>
+
+          <!-- Parameter List -->
+          <div class="bg-[#1c1c1c] rounded border border-ae-border divide-y divide-ae-border/60">
+            
+            <!-- Force -->
+            <div class="p-2 flex flex-col gap-1">
+              <div class="flex justify-between items-center">
+                <label class="text-gray-300">Force</label>
+                <span id="val_force" class="font-mono ae-scrub-value">120.0</span>
+              </div>
+              <input type="range" id="ctrl_force" min="0" max="400" step="1" value="120" class="w-full">
+            </div>
+
+            <!-- Gravity -->
+            <div class="p-2 flex flex-col gap-1">
+              <div class="flex justify-between items-center">
+                <label class="text-gray-300">Gravity</label>
+                <span id="val_gravity" class="font-mono ae-scrub-value">45.0</span>
+              </div>
+              <input type="range" id="ctrl_gravity" min="-200" max="300" step="1" value="45" class="w-full">
+            </div>
+
+            <!-- Spinning -->
+            <div class="p-2 flex flex-col gap-1">
+              <div class="flex justify-between items-center">
+                <label class="text-gray-300">Spinning</label>
+                <span id="val_spinning" class="font-mono ae-scrub-value">180°</span>
+              </div>
+              <input type="range" id="ctrl_spinning" min="0" max="1080" step="5" value="180" class="w-full">
+            </div>
+
+            <!-- Force Center -->
+            <div class="p-2 flex flex-col gap-1.5">
+              <div class="flex justify-between items-center">
+                <label class="text-gray-300">Force Center</label>
+                <div class="flex items-center gap-2 font-mono text-[11px]">
+                  <span class="text-ae-muted">X:</span>
+                  <span id="val_centerX" class="ae-scrub-value">50%</span>
+                  <span class="text-ae-muted">Y:</span>
+                  <span id="val_centerY" class="ae-scrub-value">50%</span>
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <input type="range" id="ctrl_centerX" min="0" max="100" step="1" value="50" title="Force Center X">
+                <input type="range" id="ctrl_centerY" min="0" max="100" step="1" value="50" title="Force Center Y">
+              </div>
+              <div class="flex items-center justify-between pt-0.5">
+                <span class="text-[10px] text-ae-muted">Tip: Click/drag crosshair in viewer</span>
+                <label class="flex items-center gap-1 text-[10px] text-gray-300 cursor-pointer">
+                  <input type="checkbox" id="ctrl_showCrosshair" checked class="accent-ae-accent">
+                  Show Target
+                </label>
+              </div>
+            </div>
+
+            <!-- Direction Randomness -->
+            <div class="p-2 flex flex-col gap-1">
+              <div class="flex justify-between items-center">
+                <label class="text-gray-300">Direction Randomness</label>
+                <span id="val_dirRand" class="font-mono ae-scrub-value">35%</span>
+              </div>
+              <input type="range" id="ctrl_dirRand" min="0" max="100" step="1" value="35" class="w-full">
+            </div>
+
+            <!-- Speed Randomness -->
+            <div class="p-2 flex flex-col gap-1">
+              <div class="flex justify-between items-center">
+                <label class="text-gray-300">Speed Randomness</label>
+                <span id="val_speedRand" class="font-mono ae-scrub-value">45%</span>
+              </div>
+              <input type="range" id="ctrl_speedRand" min="0" max="100" step="1" value="45" class="w-full">
+            </div>
+
+            <!-- Grid Spacing -->
+            <div class="p-2 flex flex-col gap-1">
+              <div class="flex justify-between items-center">
+                <label class="text-gray-300">Grid Spacing (Shard Size)</label>
+                <span id="val_gridSpacing" class="font-mono ae-scrub-value">10 px</span>
+              </div>
+              <input type="range" id="ctrl_gridSpacing" min="4" max="32" step="1" value="10" class="w-full">
+            </div>
+
+            <!-- Object Type -->
+            <div class="p-2 flex items-center justify-between">
+              <label class="text-gray-300">Object</label>
+              <select id="ctrl_objectType" class="bg-ae-input border border-ae-border rounded px-2 py-1 text-[11px] text-gray-200">
+                <option value="textured">Textured Polygons</option>
+                <option value="colored">Colored Polygons</option>
+                <option value="wireframe">Wireframe Shards</option>
+              </select>
+            </div>
+
+            <!-- Enable Depth Sort -->
+            <div class="p-2 flex items-center justify-between">
+              <label for="ctrl_depthSort" class="text-gray-300 cursor-pointer">Enable Depth Sort (3D Z-Scale)</label>
+              <input type="checkbox" id="ctrl_depthSort" checked class="accent-ae-accent">
+            </div>
+
+            <!-- Start Time (sec) -->
+            <div class="p-2 flex flex-col gap-1 bg-ae-accent/5">
+              <div class="flex justify-between items-center">
+                <label class="text-gray-200 font-medium">Start Time (sec)</label>
+                <span id="val_startTime" class="font-mono ae-scrub-value font-semibold">0.80 s</span>
+              </div>
+              <input type="range" id="ctrl_startTime" min="0" max="4.5" step="0.05" value="0.80" class="w-full">
+            </div>
+
+          </div>
+        </div>
+
+        <!-- TEXT ANIMATOR: EXPLODE OUT CONTROLS -->
+        <div id="animatorControlsGroup" class="hidden space-y-2">
+          <div class="flex items-center justify-between bg-ae-header px-2 py-1.5 rounded border border-ae-border">
+            <div class="flex items-center gap-1.5">
+              <span class="text-ae-keyframe font-bold">T</span>
+              <span class="font-semibold text-gray-200">Animator 1 (Explode Out)</span>
+            </div>
+            <span class="text-[10px] text-ae-muted">Range + Wiggly</span>
+          </div>
+
+          <div class="bg-[#1c1c1c] rounded border border-ae-border divide-y divide-ae-border/60">
+            <!-- Based On -->
+            <div class="p-2 flex items-center justify-between">
+              <label class="text-gray-300">Based On</label>
+              <select id="anim_basedOn" class="bg-ae-input border border-ae-border rounded px-2 py-1 text-[11px] text-gray-200">
+                <option value="chars">Characters</option>
+                <option value="words">Words</option>
+              </select>
+            </div>
+
+            <!-- Radial Explosion Distance -->
+            <div class="p-2 flex flex-col gap-1">
+              <div class="flex justify-between items-center">
+                <label class="text-gray-300">Position Spread (Radial)</label>
+                <span id="val_animSpread" class="font-mono ae-scrub-value">420 px</span>
+              </div>
+              <input type="range" id="anim_spread" min="0" max="900" step="10" value="420" class="w-full">
+            </div>
+
+            <!-- Z-Scale Burst -->
+            <div class="p-2 flex flex-col gap-1">
+              <div class="flex justify-between items-center">
+                <label class="text-gray-300">Scale Burst</label>
+                <span id="val_animScale" class="font-mono ae-scrub-value">240%</span>
+              </div>
+              <input type="range" id="anim_scale" min="0" max="500" step="5" value="240" class="w-full">
+            </div>
+
+            <!-- Per-Character Rotation -->
+            <div class="p-2 flex flex-col gap-1">
+              <div class="flex justify-between items-center">
+                <label class="text-gray-300">Rotation</label>
+                <span id="val_animRotation" class="font-mono ae-scrub-value">145°</span>
+              </div>
+              <input type="range" id="anim_rotation" min="-720" max="720" step="5" value="145" class="w-full">
+            </div>
+
+            <!-- Wiggly Amount -->
+            <div class="p-2 flex flex-col gap-1">
+              <div class="flex justify-between items-center">
+                <label class="text-gray-300">Wiggly Selector Amount</label>
+                <span id="val_animWiggly" class="font-mono ae-scrub-value">65%</span>
+              </div>
+              <input type="range" id="anim_wiggly" min="0" max="100" step="1" value="65" class="w-full">
+            </div>
+
+            <!-- Range Selector Start / End Timing -->
+            <div class="p-2 flex flex-col gap-1">
+              <div class="flex justify-between items-center">
+                <label class="text-gray-300">Explosion Start Time</label>
+                <span id="val_animStart" class="font-mono ae-scrub-value">0.80 s</span>
+              </div>
+              <input type="range" id="anim_start" min="0" max="4.0" step="0.05" value="0.80" class="w-full">
+            </div>
+
+            <div class="p-2 flex flex-col gap-1">
+              <div class="flex justify-between items-center">
+                <label class="text-gray-300">Explosion Duration</label>
+                <span id="val_animDur" class="font-mono ae-scrub-value">1.60 s</span>
+              </div>
+              <input type="range" id="anim_dur" min="0.2" max="4.2" step="0.05" value="1.60" class="w-full">
+            </div>
+
+            <!-- Ease High / Low -->
+            <div class="p-2 flex flex-col gap-1">
+              <div class="flex justify-between items-center">
+                <label class="text-gray-300">Ease Low (Explosion Curve)</label>
+                <span id="val_animEase" class="font-mono ae-scrub-value">75%</span>
+              </div>
+              <input type="range" id="anim_ease" min="0" max="100" step="1" value="75" class="w-full">
+            </div>
+
+            <!-- Randomize Order & Reverse -->
+            <div class="p-2 flex items-center justify-between">
+              <label for="anim_randomOrder" class="text-gray-300 cursor-pointer">Randomize Order</label>
+              <input type="checkbox" id="anim_randomOrder" checked class="accent-ae-accent">
+            </div>
+
+            <div class="p-2 flex items-center justify-between">
+              <label for="anim_reverse" class="text-gray-300 cursor-pointer">Reverse (Implode In)</label>
+              <input type="checkbox" id="anim_reverse" class="accent-ae-accent">
+            </div>
+          </div>
+        </div>
+
+        <!-- Global Post-FX (Motion Blur & Glow) -->
+        <div class="bg-[#1c1c1c] rounded border border-ae-border p-2 space-y-2">
+          <div class="text-[10px] uppercase tracking-wider text-ae-muted font-semibold">Composition Switches</div>
+          <div class="flex items-center justify-between">
+            <label for="fx_motionBlur" class="text-gray-300 flex items-center gap-1.5 cursor-pointer">
+              <span class="inline-block w-3.5 h-3.5 rounded-full border border-gray-400 text-center leading-3 text-[9px]">◎</span>
+              Enable Motion Blur
+            </label>
+            <input type="checkbox" id="fx_motionBlur" checked class="accent-ae-accent">
+          </div>
+          <div class="flex items-center justify-between">
+            <label for="fx_glow" class="text-gray-300 flex items-center gap-1.5 cursor-pointer">
+              <span class="text-ae-accent font-bold">fx</span>
+              Stylize: Optical Glow
+            </label>
+            <input type="checkbox" id="fx_glow" class="accent-ae-accent">
+          </div>
+        </div>
+
+      </div>
+
+      <!-- TAB 2: CHARACTER & TEXT CONTENT -->
+      <div id="characterPanelContent" class="hidden flex-1 overflow-y-auto p-3 space-y-3">
+        <div>
+          <label class="block text-[11px] font-semibold text-gray-300 mb-1">Source Text Layer</label>
+          <textarea id="textInput" rows="2" maxlength="40" placeholder="Enter text to explode..." class="w-full bg-ae-input border border-ae-border rounded p-2 text-sm font-bold text-white focus:outline-none focus:border-ae-accent resize-none">EXPLODE</textarea>
+          <div class="flex justify-between text-[10px] text-ae-muted mt-1">
+            <span>Live updates mesh & shards</span>
+            <span id="charCount">7 / 40</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[11px] text-gray-300 mb-1">Font Family</label>
+            <select id="fontFamilySelect" class="w-full bg-ae-input border border-ae-border rounded px-2 py-1.5 text-[11px] text-gray-200">
+              <option value="'Inter', sans-serif">Inter Black</option>
+              <option value="'Montserrat', sans-serif">Montserrat Bold</option>
+              <option value="'Oswald', sans-serif">Oswald Condensed</option>
+              <option value="'Playfair Display', serif">Playfair Serif</option>
+              <option value="'JetBrains Mono', monospace">JetBrains Mono</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] text-gray-300 mb-1">Font Size</label>
+            <div class="flex items-center gap-1.5">
+              <input type="range" id="fontSizeSlider" min="48" max="180" value="128" class="w-full">
+              <span id="val_fontSize" class="font-mono ae-scrub-value w-9 text-right">128</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[11px] text-gray-300 mb-1">Tracking</label>
+            <div class="flex items-center gap-1.5">
+              <input type="range" id="trackingSlider" min="-10" max="40" value="6" class="w-full">
+              <span id="val_tracking" class="font-mono ae-scrub-value w-8 text-right">6</span>
+            </div>
+          </div>
+          <div>
+            <label class="block text-[11px] text-gray-300 mb-1">Fill & Stroke</label>
+            <div class="flex items-center gap-2">
+              <input type="color" id="fillColorPicker" value="#ffffff" class="w-8 h-6 bg-transparent border border-ae-border rounded cursor-pointer" title="Fill Color">
+              <input type="color" id="strokeColorPicker" value="#2d8ceb" class="w-8 h-6 bg-transparent border border-ae-border rounded cursor-pointer" title="Stroke Color">
+              <label class="flex items-center gap-1 text-[10px] text-gray-300 cursor-pointer">
+                <input type="checkbox" id="enableStroke" class="accent-ae-accent">
+                Stroke
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-2 border-t border-ae-border">
+          <label class="block text-[11px] text-gray-300 mb-1">Composition Background</label>
+          <div class="flex items-center gap-2">
+            <input type="color" id="bgColorPicker" value="#0d0f14" class="w-8 h-6 bg-transparent border border-ae-border rounded cursor-pointer">
+            <label class="flex items-center gap-1.5 text-[11px] text-gray-300 cursor-pointer">
+              <input type="checkbox" id="transparentBgToggle" class="accent-ae-accent">
+              Toggle Transparency Grid
+            </label>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- RIGHT AREA: Composition Viewer + 5-Second Timeline -->
+    <main class="flex-1 flex flex-col min-w-0 min-h-0 bg-ae-bg">
+
+      <!-- Composition Viewer Top Bar -->
+      <div class="h-8 bg-ae-header border-b border-ae-border px-3 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2">
+          <span class="text-[11px] font-semibold text-gray-200">Composition: Main_Explosion</span>
+          <span id="currentTimecodeTop" class="font-mono text-[11px] text-ae-playhead bg-ae-input px-2 py-0.5 rounded border border-ae-border">0;00;00;00</span>
+        </div>
+
+        <!-- Quick Inline Text Edit Bar right above viewport -->
+        <div class="flex items-center gap-1.5">
+          <span class="text-[10px] text-ae-muted hidden sm:inline">Text:</span>
+          <input type="text" id="quickTextInput" value="EXPLODE" maxlength="40" class="bg-ae-input border border-ae-border rounded px-2 py-0.5 text-[11px] text-white font-semibold w-28 sm:w-44 focus:outline-none focus:border-ae-accent" title="Type text directly here">
+          <button id="toggleSafeMargins" class="px-2 py-0.5 bg-ae-panel hover:bg-[#2f2f2f] border border-ae-border rounded text-[10px] text-gray-300" title="Title/Action Safe Guides">
+            Grid
+          </button>
+        </div>
+      </div>
+
+      <!-- Canvas Viewport Container -->
+      <div id="viewportContainer" class="flex-1 relative flex items-center justify-center p-3 sm:p-5 overflow-hidden bg-[#111111]">
+        <div id="compAspectWrapper" class="relative w-full h-full max-w-[1024px] max-h-[576px] aspect-video shadow-2xl border border-ae-border rounded overflow-hidden bg-[#0d0f14]">
+          <canvas id="compCanvas" class="w-full h-full block cursor-crosshair"></canvas>
+          
+          <!-- Title / Action Safe Overlay -->
+          <div id="safeGuidesOverlay" class="hidden pointer-events-none absolute inset-0">
+            <div class="absolute inset-[5%] border border-cyan-400/30"></div>
+            <div class="absolute inset-[10%] border border-cyan-400/30"></div>
+            <div class="absolute left-1/2 top-0 bottom-0 w-px bg-cyan-400/20"></div>
+            <div class="absolute top-1/2 left-0 right-0 h-px bg-cyan-400/20"></div>
+          </div>
+
+          <!-- Viewport Resolution / Status Badge -->
+          <div class="absolute bottom-2 right-2 pointer-events-none bg-black/60 backdrop-blur-sm px-2 py-0.5 rounded text-[10px] font-mono text-gray-400 border border-white/10">
+            Full (100%) • 30 fps
+          </div>
+        </div>
+      </div>
+
+      <!-- TIMELINE PANEL (5.00 Seconds) -->
+      <section class="h-[195px] sm:h-[215px] bg-ae-panel border-t border-ae-border flex flex-col shrink-0">
+        
+        <!-- Timeline Transport Controls Bar -->
+        <div class="h-9 bg-ae-header border-b border-ae-border px-3 flex items-center justify-between shrink-0">
+          <div class="flex items-center gap-3">
+            <!-- Timecode Display -->
+            <div class="flex items-center gap-1.5">
+              <span id="timecodeDisplay" class="font-mono text-sm font-semibold text-ae-playhead tracking-tight">0;00;00;00</span>
+              <span class="font-mono text-[10px] text-ae-muted">/ 0;00;05;00</span>
+            </div>
+
+            <!-- Transport Buttons -->
+            <div class="flex items-center gap-1">
+              <button id="btnFirstFrame" class="p-1.5 rounded hover:bg-ae-panel text-gray-300 hover:text-white" title="First Frame (Home)">
+                <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><path d="M4 4h2v12H4V4zm12 0L8 10l8 6V4z"/></svg>
+              </button>
+              <button id="btnPrevFrame" class="p-1.5 rounded hover:bg-ae-panel text-gray-300 hover:text-white" title="Previous Frame (PageUp)">
+                <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><path d="M13 4l-7 6 7 6V4z"/></svg>
+              </button>
+              <button id="btnPlayPause" class="px-2.5 py-1 rounded bg-ae-accent hover:bg-ae-accentHover text-white font-medium flex items-center gap-1 shadow-sm" title="Play / Pause (Space)">
+                <svg id="iconPlay" class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><path d="M5 4l11 6-11 6V4z"/></svg>
+                <svg id="iconPause" class="w-3.5 h-3.5 hidden" fill="currentColor" viewBox="0 0 20 20"><path d="M5 4h3v12H5V4zm7 0h3v12h-3V4z"/></svg>
+                <span id="playBtnLabel" class="text-[11px]">Play</span>
+              </button>
+              <button id="btnNextFrame" class="p-1.5 rounded hover:bg-ae-panel text-gray-300 hover:text-white" title="Next Frame (PageDown)">
+                <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><path d="M7 4l7 6-7 6V4z"/></svg>
+              </button>
+              <button id="btnLastFrame" class="p-1.5 rounded hover:bg-ae-panel text-gray-300 hover:text-white" title="Last Frame (End)">
+                <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><path d="M14 4h2v12h-2V4zM4 4l8 6-8 6V4z"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <label class="flex items-center gap-1.5 text-[11px] text-gray-300 cursor-pointer">
+              <input type="checkbox" id="loopPlaybackToggle" checked class="accent-ae-accent">
+              Loop (5.0s)
+            </label>
+          </div>
+        </div>
+
+        <!-- Timeline Tracks & Scrubber Area -->
+        <div class="flex-1 flex min-h-0 overflow-hidden">
+          
+          <!-- Left Layer Stack Column -->
+          <div class="w-44 sm:w-64 bg-[#1e1e1e] border-r border-ae-border flex flex-col shrink-0">
+            <!-- Ruler Header Spacer -->
+            <div class="h-6 bg-ae-header border-b border-ae-border px-2 flex items-center justify-between text-[10px] text-ae-muted">
+              <span>Layer Name</span>
+              <span>Switches</span>
+            </div>
+
+            <!-- Layer 1: Text Layer -->
+            <div class="flex-1 overflow-y-auto divide-y divide-ae-border/50 text-[11px]">
+              <div class="h-8 px-2 bg-[#282b33] flex items-center justify-between">
+                <div class="flex items-center gap-1.5 truncate">
+                  <span class="w-3.5 h-3.5 rounded-sm bg-[#d94f4f] text-white font-bold text-[9px] flex items-center justify-center shrink-0">T</span>
+                  <span id="timelineLayerName" class="font-medium text-gray-100 truncate">EXPLODE</span>
+                </div>
+                <div class="flex items-center gap-1.5 text-[10px] text-ae-muted shrink-0">
+                  <span title="Video Visibility" class="text-gray-200">👁</span>
+                  <span title="Motion Blur" class="text-ae-accent">◎</span>
+                </div>
+              </div>
+
+              <!-- Sub-track 1: Explosion Trigger / Start -->
+              <div class="h-7 px-4 bg-[#1b1b1b] flex items-center justify-between text-ae-muted">
+                <span class="truncate">↳ Explosion Start Time</span>
+                <span id="tl_startReadout" class="font-mono text-[10px] text-ae-keyframe">0.80s</span>
+              </div>
+
+              <!-- Sub-track 2: Force / Range End -->
+              <div class="h-7 px-4 bg-[#1b1b1b] flex items-center justify-between text-ae-muted">
+                <span id="tl_secondTrackLabel" class="truncate">↳ Shatter Force / Gravity</span>
+                <span id="tl_secondReadout" class="font-mono text-[10px] text-ae-accent">120</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Time Ruler & Keyframe Track Area -->
+          <div id="timelineTrackArea" class="flex-1 relative bg-[#161616] flex flex-col cursor-ew-resize overflow-hidden">
+            
+            <!-- Time Ruler (0.0s to 5.0s) -->
+            <div id="timelineRuler" class="h-6 bg-ae-header border-b border-ae-border relative shrink-0">
+              <!-- Ticks injected via JS -->
+            </div>
+
+            <!-- Track Bars Container -->
+            <div class="flex-1 relative divide-y divide-ae-border/40">
+              
+              <!-- Layer Duration Bar (0s - 5s) -->
+              <div class="h-8 relative flex items-center px-1">
+                <div id="layerBarMain" class="w-full h-5 rounded-sm bg-[#6b4c7a]/80 border border-[#9f75b3] flex items-center px-2 overflow-hidden">
+                  <span class="text-[10px] text-white/90 font-medium truncate">Source Text Layer [0.00s — 5.00s]</span>
+                </div>
+              </div>
+
+              <!-- Keyframe Track 1: Start Time Marker -->
+              <div class="h-7 relative flex items-center">
+                <!-- Active Explosion Zone Highlight -->
+                <div id="explosionActiveZone" class="absolute top-1 bottom-1 bg-ae-accent/15 border-l border-ae-accent/60 pointer-events-none" style="left: 16%; right: 0%;"></div>
+                <!-- Draggable Start Keyframe Diamond -->
+                <div id="kfStartDiamond" class="keyframe-diamond bg-ae-keyframe absolute -ml-[4.5px] cursor-grab z-10 shadow" style="left: 16%;" title="Drag to adjust Explosion Start Time"></div>
+              </div>
+
+              <!-- Keyframe Track 2: End / Peak Marker -->
+              <div class="h-7 relative flex items-center">
+                <div id="kfEndDiamond" class="keyframe-diamond bg-ae-accent absolute -ml-[4.5px] cursor-grab z-10 shadow" style="left: 48%;" title="Drag to adjust Explosion Duration / Peak"></div>
+              </div>
+
+            </div>
+
+            <!-- Playhead (CTI - Current Time Indicator) -->
+            <div id="playhead" class="absolute top-0 bottom-0 w-[1.5px] bg-ae-playhead pointer-events-none z-20" style="left: 0%;">
+              <!-- Playhead Cap -->
+              <div class="w-3 h-3 -ml-[5.25px] bg-ae-playhead rounded-t-sm" style="clip-path: polygon(0 0, 100% 0, 100% 60%, 50% 100%, 0 60%);"></div>
+            </div>
+
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    /**
+     * After Effects Text Explosion Studio
+     * Simulates:
+     * 1. CC Pixel Polly (Polygon shattering with Force, Gravity, Spinning, Force Center,
+     *    Direction Randomness, Speed Randomness, Grid Spacing, Object Modes, Depth Sort, Start Time)
+     * 2. Text Animator: Explode Out (Per-Character / Per-Word Range & Wiggly Selector animation)
+     * Timeline: Strictly 5.00 seconds at 30 FPS (150 frames).
+     */
+
+    (function () {
+      // --- CONSTANTS & TIMELINE STATE ---
+      const DURATION = 5.0; // 5 seconds exact
+      const FPS = 30;
+      const TOTAL_FRAMES = DURATION * FPS; // 150 frames
+
+      const state = {
+        mode: 'polly', // 'polly' | 'animator'
+        currentTime: 0.0,
+        isPlaying: false,
+        loop: true,
+        lastTimestamp: 0,
+
+        // Text & Style Properties
+        text: 'EXPLODE',
+        fontFamily: "'Inter', sans-serif",
+        fontSize: 128,
+        tracking: 6,
+        fillColor: '#ffffff',
+        strokeColor: '#2d8ceb',
+        enableStroke: false,
+        bgColor: '#0d0f14',
+        transparentBg: false,
+        showSafeGuides: false,
+
+        // Global Switches
+        motionBlur: true,
+        opticalGlow: false,
+
+        // CC Pixel Polly Parameters (Authentic AE Controls)
+        polly: {
+          force: 120,
+          gravity: 45,
+          spinning: 180,
+          centerX: 50, // %
+          centerY: 50, // %
+          showCrosshair: true,
+          dirRandomness: 35, // %
+          speedRandomness: 45, // %
+          gridSpacing: 10, // px
+          objectType: 'textured', // 'textured' | 'colored' | 'wireframe'
+          depthSort: true,
+          startTime: 0.80 // sec
+        },
+
+        // Text Animator (Explode Out) Parameters
+        animator: {
+          basedOn: 'chars', // 'chars' | 'words'
+          spread: 420,
+          scale: 240, // %
+          rotation: 145, // deg
+          wiggly: 65, // %
+          startTime: 0.80, // sec
+          duration: 1.60, // sec
+          easeLow: 75, // %
+          randomOrder: true,
+          reverse: false
+        }
+      };
+
+      // --- DOM REFERENCES ---
+      const canvas = document.getElementById('compCanvas');
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      const offscreenCanvas = document.createElement('canvas');
+      const offCtx = offscreenCanvas.getContext('2d', { willReadFrequently: true });
+
+      // Simulation Caches
+      let pollyShards = [];
+      let animatorItems = [];
+      let isDraggingTarget = false;
+      let isScrubbingTimeline = false;
+      let draggingKeyframe = null; // 'start' | 'end'
+
+      // --- DETERMINISTIC PRNG (For repeatable After Effects timeline scrubbing) ---
+      function mulberry32(seed) {
+        return function () {
+          let t = (seed += 0x6d2b79f5);
+          t = Math.imul(t ^ (t >>> 15), t | 1);
+          t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      // --- RESIZE & CANVAS SETUP ---
+      function resizeCanvas() {
+        const wrapper = document.getElementById('compAspectWrapper');
+        const rect = wrapper.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.max(320, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(180, Math.floor(rect.height * dpr));
+        offscreenCanvas.width = canvas.width;
+        offscreenCanvas.height = canvas.height;
+        rebuildSimulationCache();
+        renderFrame();
+      }
+
+      // --- RENDER CLEAN SOURCE TEXT TO OFFSCREEN BUFFER ---
+      function renderSourceTextToOffscreen() {
+        const w = offscreenCanvas.width;
+        const h = offscreenCanvas.height;
+        offCtx.clearRect(0, 0, w, h);
+
+        const scaleFactor = w / 1280;
+        const scaledFontSize = Math.max(18, Math.round(state.fontSize * scaleFactor));
+        const scaledTracking = state.tracking * scaleFactor;
+
+        offCtx.save();
+        offCtx.font = `900 ${scaledFontSize}px ${state.fontFamily}`;
+        offCtx.textBaseline = 'middle';
+        offCtx.textAlign = 'left';
+
+        const lines = (state.text || ' ').split('\n');
+        const lineHeight = scaledFontSize * 1.15;
+        const totalHeight = lines.length * lineHeight;
+        const startY = h / 2 - totalHeight / 2 + lineHeight / 2;
+
+        lines.forEach((line, lineIdx) => {
+          const chars = Array.from(line);
+          // Measure total width with tracking
+          let lineWidth = 0;
+          const charWidths = chars.map((ch) => {
+            const cw = offCtx.measureText(ch).width;
+            lineWidth += cw + scaledTracking;
+            return cw;
+          });
+          if (chars.length > 0) lineWidth -= scaledTracking;
+
+          let cursorX = w / 2 - lineWidth / 2;
+          const y = startY + lineIdx * lineHeight;
+
+          chars.forEach((ch, idx) => {
+            if (state.enableStroke) {
+              offCtx.lineWidth = Math.max(2, scaledFontSize * 0.045);
+              offCtx.strokeStyle = state.strokeColor;
+              offCtx.strokeText(ch, cursorX, y);
+            }
+            offCtx.fillStyle = state.fillColor;
+            offCtx.fillText(ch, cursorX, y);
+            cursorX += charWidths[idx] + scaledTracking;
+          });
+        });
+
+        offCtx.restore();
+      }
+
+      // --- BUILD CC PIXEL POLLY TRIANGULAR POLYGON MESH ---
+      function buildPollyShards() {
+        renderSourceTextToOffscreen();
+        const w = offscreenCanvas.width;
+        const h = offscreenCanvas.height;
+        const scaleFactor = w / 1280;
+        const spacing = Math.max(5, Math.round(state.polly.gridSpacing * scaleFactor));
+
+        const imgData = offCtx.getImageData(0, 0, w, h).data;
+
+        // Find bounding box of non-transparent pixels to optimize triangulation
+        let minX = w, minY = h, maxX = 0, maxY = 0;
+        let hasPixels = false;
+        for (let y = 0; y < h; y += 2) {
+          for (let x = 0; x < w; x += 2) {
+            const alpha = imgData[(y * w + x) * 4 + 3];
+            if (alpha > 15) {
+              hasPixels = true;
+              if (x < minX) minX = x;
+              if (x > maxX) maxX = x;
+              if (y < minY) minY = y;
+              if (y > maxY) maxY = y;
+            }
+          }
+        }
+
+        pollyShards = [];
+        if (!hasPixels) return;
+
+        minX = Math.max(0, minX - spacing);
+        minY = Math.max(0, minY - spacing);
+        maxX = Math.min(w, maxX + spacing);
+        maxY = Math.min(h, maxY + spacing);
+
+        const cols = Math.ceil((maxX - minX) / spacing) + 1;
+        const rows = Math.ceil((maxY - minY) / spacing) + 1;
+        const rand = mulberry32(42069);
+
+        // Generate jittered grid vertices (authentic Cycore Pixel Polly polygon mesh)
+        const grid = [];
+        for (let r = 0; r < rows; r++) {
+          const rowPts = [];
+          for (let c = 0; c < cols; c++) {
+            const jitterX = (rand() - 0.5) * spacing * 0.65;
+            const jitterY = (rand() - 0.5) * spacing * 0.65;
+            rowPts.push({
+              x: minX + c * spacing + jitterX,
+              y: minY + r * spacing + jitterY
+            });
+          }
+          grid.push(rowPts);
+        }
+
+        // Split each grid cell into 2 triangles and keep triangles containing text pixels
+        for (let r = 0; r < rows - 1; r++) {
+          for (let c = 0; c < cols - 1; c++) {
+            const p00 = grid[r][c];
+            const p10 = grid[r][c + 1];
+            const p01 = grid[r + 1][c];
+            const p11 = grid[r + 1][c + 1];
+
+            const diagFlip = rand() > 0.5;
+            const tris = diagFlip
+              ? [
+                  [p00, p10, p11],
+                  [p00, p11, p01]
+                ]
+              : [
+                  [p00, p10, p01],
+                  [p10, p11, p01]
+                ];
+
+            tris.forEach((tri) => {
+              const cx = (tri[0].x + tri[1].x + tri[2].x) / 3;
+              const cy = (tri[0].y + tri[1].y + tri[2].y) / 3;
+
+              // Sample alpha at centroid and vertices
+              const sampleAlpha = (px, py) => {
+                const ix = Math.min(w - 1, Math.max(0, Math.floor(px)));
+                const iy = Math.min(h - 1, Math.max(0, Math.floor(py)));
+                const idx = (iy * w + ix) * 4;
+                return {
+                  r: imgData[idx],
+                  g: imgData[idx + 1],
+                  b: imgData[idx + 2],
+                  a: imgData[idx + 3]
+                };
+              };
+
+              const cSample = sampleAlpha(cx, cy);
+              const v0Sample = sampleAlpha(tri[0].x, tri[0].y);
+              const v1Sample = sampleAlpha(tri[1].x, tri[1].y);
+              const v2Sample = sampleAlpha(tri[2].x, tri[2].y);
+
+              const maxA = Math.max(cSample.a, v0Sample.a, v1Sample.a, v2Sample.a);
+              if (maxA > 20) {
+                // Pick representative color for "Colored Polygons" mode
+                const best = cSample.a > 20 ? cSample : v0Sample.a > 20 ? v0Sample : v1Sample.a > 20 ? v1Sample : v2Sample;
+                const shade = 0.8 + rand() * 0.4;
+                const polyColor = `rgb(${Math.min(255, Math.round(best.r * shade))}, ${Math.min(255, Math.round(best.g * shade))}, ${Math.min(255, Math.round(best.b * shade))})`;
+
+                pollyShards.push({
+                  v0: { x: tri[0].x - cx, y: tri[0].y - cy },
+                  v1: { x: tri[1].x - cx, y: tri[1].y - cy },
+                  v2: { x: tri[2].x - cx, y: tri[2].y - cy },
+                  ox: cx,
+                  oy: cy,
+                  polyColor,
+                  // Random seeds per shard
+                  rAngle: (rand() - 0.5) * Math.PI * 2,
+                  rSpeed: rand(),
+                  rSpinAxis: rand() > 0.5 ? 1 : -1,
+                  rSpinMult: 0.4 + rand() * 1.2,
+                  rZVel: (rand() - 0.35) * 2.2 // Z-axis depth velocity for Depth Sort
+                });
+              }
+            });
+          }
+        }
+      }
+
+      // --- BUILD TEXT ANIMATOR ITEMS (CHARACTERS OR WORDS) ---
+      function buildAnimatorItems() {
+        const w = canvas.width;
+        const h = canvas.height;
+        const scaleFactor = w / 1280;
+        const scaledFontSize = Math.max(18, Math.round(state.fontSize * scaleFactor));
+        const scaledTracking = state.tracking * scaleFactor;
+
+        ctx.save();
+        ctx.font = `900 ${scaledFontSize}px ${state.fontFamily}`;
+
+        const rawText = state.text || ' ';
+        const lines = rawText.split('\n');
+        const lineHeight = scaledFontSize * 1.15;
+        const totalHeight = lines.length * lineHeight;
+        const startY = h / 2 - totalHeight / 2 + lineHeight / 2;
+
+        const items = [];
+        const rand = mulberry32(99123);
+
+        lines.forEach((line, lineIdx) => {
+          const y = startY + lineIdx * lineHeight;
+
+          if (state.animator.basedOn === 'words') {
+            const words = line.split(/(\s+)/);
+            let totalLineW = 0;
+            const widths = words.map((word) => {
+              const ww = ctx.measureText(word).width + Math.max(0, word.length - 1) * scaledTracking;
+              totalLineW += ww;
+              return ww;
+            });
+
+            let curX = w / 2 - totalLineW / 2;
+            words.forEach((word, idx) => {
+              const ww = widths[idx];
+              if (word.trim().length > 0) {
+                items.push({
+                  text: word,
+                  ox: curX + ww / 2,
+                  oy: y,
+                  randOrder: rand(),
+                  randAngle: (rand() - 0.5) * Math.PI * 2,
+                  randDist: 0.55 + rand() * 0.85,
+                  randRot: (rand() - 0.5) * 2.4,
+                  randScale: 0.6 + rand() * 0.9,
+                  wigglePhase: rand() * Math.PI * 2
+                });
+              }
+              curX += ww;
+            });
+          } else {
+            // Characters
+            const chars = Array.from(line);
+            let totalLineW = 0;
+            const widths = chars.map((ch) => {
+              const cw = ctx.measureText(ch).width;
+              totalLineW += cw + scaledTracking;
+              return cw;
+            });
+            if (chars.length > 0) totalLineW -= scaledTracking;
+
+            let curX = w / 2 - totalLineW / 2;
+            chars.forEach((ch, idx) => {
+              const cw = widths[idx];
+              if (ch !== ' ') {
+                items.push({
+                  text: ch,
+                  ox: curX + cw / 2,
+                  oy: y,
+                  randOrder: rand(),
+                  randAngle: (rand() - 0.5) * Math.PI * 2,
+                  randDist: 0.55 + rand() * 0.85,
+                  randRot: (rand() - 0.5) * 2.4,
+                  randScale: 0.6 + rand() * 0.9,
+                  wigglePhase: rand() * Math.PI * 2
+                });
+              }
+              curX += cw + scaledTracking;
+            });
+          }
+        });
+
+        ctx.restore();
+        animatorItems = items;
+      }
+
+      function rebuildSimulationCache() {
+        buildPollyShards();
+        buildAnimatorItems();
+      }
+
+      // --- RENDER A SINGLE FRAME AT state.currentTime ---
+      function renderFrame() {
+        const w = canvas.width;
+        const h = canvas.height;
+        const scaleFactor = w / 1280;
+
+        // 1. Clear & Draw Background
+        ctx.clearRect(0, 0, w, h);
+        if (!state.transparentBg) {
+          ctx.fillStyle = state.bgColor;
+          ctx.fillRect(0, 0, w, h);
+        }
+
+        // Optional Optical Glow setup
+        if (state.opticalGlow) {
+          ctx.shadowColor = state.strokeColor || state.fillColor;
+          ctx.shadowBlur = 24 * scaleFactor;
+        } else {
+          ctx.shadowBlur = 0;
+        }
+
+        // 2. Render Active Mode
+        if (state.mode === 'polly') {
+          renderPollyFrame(w, h, scaleFactor);
+        } else {
+          renderAnimatorFrame(w, h, scaleFactor);
+        }
+
+        ctx.shadowBlur = 0;
+
+        // 3. Render Force Center Crosshair Gizmo (in CC Pixel Polly mode)
+        if (state.mode === 'polly' && state.polly.showCrosshair) {
+          drawForceCenterGizmo(w, h);
+        }
+      }
+
+      // --- RENDER CC PIXEL POLLY FRAME ---
+      function renderPollyFrame(w, h, scaleFactor) {
+        const t = state.currentTime;
+        const dt = t - state.polly.startTime;
+
+        // Before Start Time: Render crisp intact source layer
+        if (dt <= 0) {
+          ctx.drawImage(offscreenCanvas, 0, 0);
+          return;
+        }
+
+        const fCenterX = (state.polly.centerX / 100) * w;
+        const fCenterY = (state.polly.centerY / 100) * h;
+
+        const force = state.polly.force * 4.5 * scaleFactor;
+        const gravity = state.polly.gravity * 9.8 * scaleFactor;
+        const spinRad = (state.polly.spinning * Math.PI) / 180;
+        const dirRand = state.polly.dirRandomness / 100;
+        const speedRand = state.polly.speedRandomness / 100;
+        const objType = state.polly.objectType;
+        const depthSort = state.polly.depthSort;
+
+        // Compute kinematic transform for each polygon shard
+        const computedShards = pollyShards.map((s) => {
+          const dx = s.ox - fCenterX;
+          const dy = s.oy - fCenterY;
+          const dist = Math.hypot(dx, dy) + 0.001;
+          const radialAngle = Math.atan2(dy, dx);
+
+          // Blend radial blast angle with direction randomness
+          const angle = radialAngle + s.rAngle * dirRand * Math.PI;
+
+          // Distance attenuation + speed randomness
+          const falloff = 1 / (1 + dist / (420 * scaleFactor));
+          const speedMult = (1 - speedRand * 0.5) + s.rSpeed * speedRand * 1.4;
+          const v0 = force * (0.45 + 0.75 * falloff) * speedMult;
+
+          const vx = Math.cos(angle) * v0;
+          const vy = Math.sin(angle) * v0;
+
+          // Ballistic equation: x = x0 + vx*t, y = y0 + vy*t + 0.5*g*t^2
+          const x = s.ox + vx * dt;
+          const y = s.oy + vy * dt + 0.5 * gravity * dt * dt;
+
+          // 3D Depth simulation
+          const z = depthSort ? 1 + s.rZVel * dt * 0.85 : 1;
+          const zScale = Math.max(0.05, z);
+
+          // Rotation
+          const rot = s.rSpinAxis * spinRad * s.rSpinMult * dt;
+
+          // Motion blur vector
+          const instVx = vx;
+          const instVy = vy + gravity * dt;
+
+          return {
+            shard: s,
+            x,
+            y,
+            zScale,
+            rot,
+            instVx,
+            instVy
+          };
+        });
+
+        // Depth Sort back-to-front if enabled
+        if (depthSort) {
+          computedShards.sort((a, b) => a.zScale - b.zScale);
+        }
+
+        // Draw Shards
+        const blurSamples = state.motionBlur ? 3 : 1;
+
+        for (let i = 0; i < computedShards.length; i++) {
+          const item = computedShards[i];
+          const s = item.shard;
+
+          // Cull off-screen shards
+          if (
+            item.x < -150 ||
+            item.x > w + 150 ||
+            item.y < -150 ||
+            item.y > h + 250
+          ) {
+            continue;
+          }
+
+          for (let b = 0; b < blurSamples; b++) {
+            const blurT = blurSamples === 1 ? 0 : (b / (blurSamples - 1) - 0.5) * 0.018;
+            const bx = item.x + item.instVx * blurT;
+            const by = item.y + item.instVy * blurT;
+
+            ctx.save();
+            ctx.globalAlpha = blurSamples === 1 ? 1 : b === 1 ? 0.65 : 0.25;
+            ctx.translate(bx, by);
+            ctx.scale(item.zScale, item.zScale);
+            ctx.rotate(item.rot);
+
+            ctx.beginPath();
+            ctx.moveTo(s.v0.x, s.v0.y);
+            ctx.lineTo(s.v1.x, s.v1.y);
+            ctx.lineTo(s.v2.x, s.v2.y);
+            ctx.closePath();
+
+            if (objType === 'textured') {
+              ctx.clip();
+              // Draw exact portion of the original text texture onto the shard
+              ctx.drawImage(offscreenCanvas, -s.ox, -s.oy);
+            } else if (objType === 'colored') {
+              ctx.fillStyle = s.polyColor;
+              ctx.fill();
+            } else if (objType === 'wireframe') {
+              ctx.strokeStyle = s.polyColor;
+              ctx.lineWidth = Math.max(1, 1.2 * scaleFactor);
+              ctx.stroke();
+            }
+
+            ctx.restore();
+          }
+        }
+      }
+
+      // --- RENDER TEXT ANIMATOR (EXPLODE OUT) FRAME ---
+      function renderAnimatorFrame(w, h, scaleFactor) {
+        const t = state.currentTime;
+        const {
+          spread,
+          scale,
+          rotation,
+          wiggly,
+          startTime,
+          duration,
+          easeLow,
+          randomOrder,
+          reverse
+        } = state.animator;
+
+        const scaledFontSize = Math.max(18, Math.round(state.fontSize * scaleFactor));
+        const scaledTracking = state.tracking * scaleFactor;
+
+        ctx.save();
+        ctx.font = `900 ${scaledFontSize}px ${state.fontFamily}`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        const totalCount = Math.max(1, animatorItems.length);
+        const centerX = w / 2;
+        const centerY = h / 2;
+
+        animatorItems.forEach((item, idx) => {
+          // Range Selector stagger order (0..1)
+          const orderNorm = randomOrder
+            ? item.randOrder
+            : totalCount > 1
+            ? idx / (totalCount - 1)
+            : 0;
+
+          // Stagger window across 35% of the duration
+          const staggerDelay = orderNorm * duration * 0.35;
+          const activeDur = Math.max(0.1, duration * 0.65);
+
+          let rawProgress = (t - (startTime + staggerDelay)) / activeDur;
+          rawProgress = Math.max(0, Math.min(1, rawProgress));
+
+          if (reverse) {
+            rawProgress = 1 - rawProgress;
+          }
+
+          // Apply Ease Low (power curve acceleration out of rest)
+          const easePower = 1 + (easeLow / 100) * 2.2;
+          const eased = Math.pow(rawProgress, easePower);
+
+          // Radial direction from composition center + Wiggly Selector turbulence
+          const baseAngle = Math.atan2(item.oy - centerY, item.ox - centerX);
+          const wigglyOffset = item.randAngle * (wiggly / 100) * 1.4;
+          const finalAngle = baseAngle + wigglyOffset;
+
+          const dist = spread * scaleFactor * item.randDist * eased;
+          const wiggleX = Math.sin(t * 14 + item.wigglePhase) * (wiggly / 100) * 18 * scaleFactor * eased;
+          const wiggleY = Math.cos(t * 12 + item.wigglePhase) * (wiggly / 100) * 18 * scaleFactor * eased;
+
+          const x = item.ox + Math.cos(finalAngle) * dist + wiggleX;
+          const y = item.oy + Math.sin(finalAngle) * dist + wiggleY;
+
+          // Scale interpolation (100% -> target Scale%)
+          const targetScale = (scale / 100) * (0.7 + 0.5 * item.randScale);
+          const curScale = 1 + (targetScale - 1) * eased;
+
+          // Rotation interpolation
+          const rotRad = ((rotation * Math.PI) / 180) * item.randRot * eased;
+
+          // Opacity fade out at tail end of explosion (80% -> 100%)
+          const alpha = eased > 0.78 ? Math.max(0, 1 - (eased - 0.78) / 0.22) : 1;
+
+          if (alpha <= 0.01) return;
+
+          const blurSamples = state.motionBlur && eased > 0.02 && eased < 0.98 ? 3 : 1;
+
+          for (let b = 0; b < blurSamples; b++) {
+            const bShift = blurSamples === 1 ? 0 : (b - 1) * 0.03 * dist;
+            const bx = x - Math.cos(finalAngle) * bShift;
+            const by = y - Math.sin(finalAngle) * bShift;
+
+            ctx.save();
+            ctx.globalAlpha = alpha * (blurSamples === 1 ? 1 : b === 1 ? 0.65 : 0.22);
+            ctx.translate(bx, by);
+            ctx.rotate(rotRad);
+            ctx.scale(curScale, curScale);
+
+            if (state.enableStroke) {
+              ctx.lineWidth = Math.max(2, scaledFontSize * 0.045);
+              ctx.strokeStyle = state.strokeColor;
+              ctx.strokeText(item.text, 0, 0);
+            }
+            ctx.fillStyle = state.fillColor;
+            ctx.fillText(item.text, 0, 0);
+
+            ctx.restore();
+          }
+        });
+
+        ctx.restore();
+      }
+
+      // --- DRAW AE FORCE CENTER CROSSHAIR TARGET ---
+      function drawForceCenterGizmo(w, h) {
+        const cx = (state.polly.centerX / 100) * w;
+        const cy = (state.polly.centerY / 100) * h;
+        const r = 12;
+
+        ctx.save();
+        ctx.strokeStyle = '#ff4d4d';
+        ctx.lineWidth = 1.5;
+
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.moveTo(cx - r - 6, cy);
+        ctx.lineTo(cx + r + 6, cy);
+        ctx.moveTo(cx, cy - r - 6);
+        ctx.lineTo(cx, cy + r + 6);
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgba(255, 77, 77, 0.2)';
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // --- TIMECODE FORMATTER (0;00;00;00 at 30fps) ---
+      function formatTimecode(seconds) {
+        const clamped = Math.max(0, Math.min(DURATION, seconds));
+        const totalFrames = Math.round(clamped * FPS);
+        const secs = Math.floor(totalFrames / FPS);
+        const frames = totalFrames % FPS;
+        return `0;00;0${secs};${String(frames).padStart(2, '0')}`;
+      }
+
+      // --- UPDATE TIMELINE UI & PLAYHEAD ---
+      function updateTimelineUI() {
+        const pct = (state.currentTime / DURATION) * 100;
+        document.getElementById('playhead').style.left = `${pct}%`;
+
+        const tc = formatTimecode(state.currentTime);
+        document.getElementById('timecodeDisplay').textContent = tc;
+        document.getElementById('currentTimecodeTop').textContent = tc;
+
+        // Keyframe Diamond positions
+        const activeStart = state.mode === 'polly' ? state.polly.startTime : state.animator.startTime;
+        const activeDur = state.mode === 'polly' ? 1.8 : state.animator.duration;
+        const startPct = (activeStart / DURATION) * 100;
+        const endPct = Math.min(100, ((activeStart + activeDur) / DURATION) * 100);
+
+        document.getElementById('kfStartDiamond').style.left = `${startPct}%`;
+        document.getElementById('kfEndDiamond').style.left = `${endPct}%`;
+        document.getElementById('explosionActiveZone').style.left = `${startPct}%`;
+        document.getElementById('explosionActiveZone').style.right = `${100 - endPct}%`;
+
+        document.getElementById('tl_startReadout').textContent = `${activeStart.toFixed(2)}s`;
+        if (state.mode === 'polly') {
+          document.getElementById('tl_secondTrackLabel').textContent = '↳ Shatter Force / Gravity';
+          document.getElementById('tl_secondReadout').textContent = `${state.polly.force}`;
+        } else {
+          document.getElementById('tl_secondTrackLabel').textContent = '↳ Range End (Duration)';
+          document.getElementById('tl_secondReadout').textContent = `${state.animator.duration.toFixed(2)}s`;
+        }
+      }
+
+      // --- BUILD TIMELINE RULER TICKS (0s to 5s) ---
+      function buildTimelineRuler() {
+        const ruler = document.getElementById('timelineRuler');
+        ruler.innerHTML = '';
+        for (let i = 0; i <= 50; i++) {
+          const sec = i / 10;
+          const pct = (sec / DURATION) * 100;
+          const isMajor = i % 10 === 0;
+          const isHalf = i % 5 === 0 && !isMajor;
+
+          const tick = document.createElement('div');
+          tick.style.left = `${pct}%`;
+          tick.className = `absolute bottom-0 w-px ${
+            isMajor ? 'h-3.5 bg-gray-400' : isHalf ? 'h-2 bg-gray-500' : 'h-1.5 bg-gray-700'
+          }`;
+          ruler.appendChild(tick);
+
+          if (isMajor) {
+            const label = document.createElement('span');
+            label.style.left = `${pct}%`;
+            label.className = 'absolute top-0.5 text-[9px] font-mono text-gray-400 -translate-x-1/2 pointer-events-none';
+            label.textContent = `${sec.toFixed(0)}s`;
+            ruler.appendChild(label);
+          }
+        }
+      }
+
+      // --- ANIMATION LOOP ---
+      function animationLoop(timestamp) {
+        if (!state.lastTimestamp) state.lastTimestamp = timestamp;
+        const deltaSec = (timestamp - state.lastTimestamp) / 1000;
+        state.lastTimestamp = timestamp;
+
+        if (state.isPlaying) {
+          state.currentTime += deltaSec;
+          if (state.currentTime >= DURATION) {
+            if (state.loop) {
+              state.currentTime = state.currentTime % DURATION;
+            } else {
+              state.currentTime = DURATION;
+              setPlaying(false);
+            }
+          }
+          updateTimelineUI();
+          renderFrame();
+        }
+
+        requestAnimationFrame(animationLoop);
+      }
+
+      function setPlaying(play) {
+        state.isPlaying = play;
+        state.lastTimestamp = performance.now();
+        document.getElementById('iconPlay').classList.toggle('hidden', play);
+        document.getElementById('iconPause').classList.toggle('hidden', !play);
+        document.getElementById('playBtnLabel').textContent = play ? 'Pause' : 'Play';
+      }
+
+      // --- SYNC ALL UI CONTROLS WITH STATE ---
+      function syncControlsFromState() {
+        // Mode buttons
+        const isPolly = state.mode === 'polly';
+        document.getElementById('modePollyBtn').className = isPolly
+          ? 'py-1 px-2 rounded text-[11px] font-medium bg-ae-accent text-white transition'
+          : 'py-1 px-2 rounded text-[11px] font-medium text-ae-muted hover:text-white transition';
+        document.getElementById('modeAnimatorBtn').className = !isPolly
+          ? 'py-1 px-2 rounded text-[11px] font-medium bg-ae-accent text-white transition'
+          : 'py-1 px-2 rounded text-[11px] font-medium text-ae-muted hover:text-white transition';
+
+        document.getElementById('pollyControlsGroup').classList.toggle('hidden', !isPolly);
+        document.getElementById('animatorControlsGroup').classList.toggle('hidden', isPolly);
+        document.getElementById('engineBadge').textContent = isPolly ? 'Simulation' : 'Text Animator';
+
+        // Polly sliders
+        document.getElementById('ctrl_force').value = state.polly.force;
+        document.getElementById('val_force').textContent = state.polly.force.toFixed(1);
+
+        document.getElementById('ctrl_gravity').value = state.polly.gravity;
+        document.getElementById('val_gravity').textContent = state.polly.gravity.toFixed(1);
+
+        document.getElementById('ctrl_spinning').value = state.polly.spinning;
+        document.getElementById('val_spinning').textContent = `${state.polly.spinning}°`;
+
+        document.getElementById('ctrl_centerX').value = state.polly.centerX;
+        document.getElementById('val_centerX').textContent = `${state.polly.centerX}%`;
+
+        document.getElementById('ctrl_centerY').value = state.polly.centerY;
+        document.getElementById('val_centerY').textContent = `${state.polly.centerY}%`;
+
+        document.getElementById('ctrl_showCrosshair').checked = state.polly.showCrosshair;
+
+        document.getElementById('ctrl_dirRand').value = state.polly.dirRandomness;
+        document.getElementById('val_dirRand').textContent = `${state.polly.dirRandomness}%`;
+
+        document.getElementById('ctrl_speedRand').value = state.polly.speedRandomness;
+        document.getElementById('val_speedRand').textContent = `${state.polly.speedRandomness}%`;
+
+        document.getElementById('ctrl_gridSpacing').value = state.polly.gridSpacing;
+        document.getElementById('val_gridSpacing').textContent = `${state.polly.gridSpacing} px`;
+
+        document.getElementById('ctrl_objectType').value = state.polly.objectType;
+        document.getElementById('ctrl_depthSort').checked = state.polly.depthSort;
+
+        document.getElementById('ctrl_startTime').value = state.polly.startTime;
+        document.getElementById('val_startTime').textContent = `${state.polly.startTime.toFixed(2)} s`;
+
+        // Animator sliders
+        document.getElementById('anim_basedOn').value = state.animator.basedOn;
+        document.getElementById('anim_spread').value = state.animator.spread;
+        document.getElementById('val_animSpread').textContent = `${state.animator.spread} px`;
+
+        document.getElementById('anim_scale').value = state.animator.scale;
+        document.getElementById('val_animScale').textContent = `${state.animator.scale}%`;
+
+        document.getElementById('anim_rotation').value = state.animator.rotation;
+        document.getElementById('val_animRotation').textContent = `${state.animator.rotation}°`;
+
+        document.getElementById('anim_wiggly').value = state.animator.wiggly;
+        document.getElementById('val_animWiggly').textContent = `${state.animator.wiggly}%`;
+
+        document.getElementById('anim_start').value = state.animator.startTime;
+        document.getElementById('val_animStart').textContent = `${state.animator.startTime.toFixed(2)} s`;
+
+        document.getElementById('anim_dur').value = state.animator.duration;
+        document.getElementById('val_animDur').textContent = `${state.animator.duration.toFixed(2)} s`;
+
+        document.getElementById('anim_ease').value = state.animator.easeLow;
+        document.getElementById('val_animEase').textContent = `${state.animator.easeLow}%`;
+
+        document.getElementById('anim_randomOrder').checked = state.animator.randomOrder;
+        document.getElementById('anim_reverse').checked = state.animator.reverse;
+
+        // Global FX
+        document.getElementById('fx_motionBlur').checked = state.motionBlur;
+        document.getElementById('fx_glow').checked = state.opticalGlow;
+
+        // Text & Character
+        document.getElementById('textInput').value = state.text;
+        document.getElementById('quickTextInput').value = state.text.replace(/\n/g, ' ');
+        document.getElementById('timelineLayerName').textContent = state.text || 'Empty Text Layer';
+        document.getElementById('charCount').textContent = `${state.text.length} / 40`;
+
+        document.getElementById('fontFamilySelect').value = state.fontFamily;
+        document.getElementById('fontSizeSlider').value = state.fontSize;
+        document.getElementById('val_fontSize').textContent = state.fontSize;
+        document.getElementById('trackingSlider').value = state.tracking;
+        document.getElementById('val_tracking').textContent = state.tracking;
+        document.getElementById('fillColorPicker').value = state.fillColor;
+        document.getElementById('strokeColorPicker').value = state.strokeColor;
+        document.getElementById('enableStroke').checked = state.enableStroke;
+        document.getElementById('bgColorPicker').value = state.bgColor;
+        document.getElementById('transparentBgToggle').checked = state.transparentBg;
+
+        updateTimelineUI();
+      }
+
+      // --- APPLY BUILT-IN AFTER EFFECTS PRESETS ---
+      function applyPreset(presetKey) {
+        switch (presetKey) {
+          case 'polly_classic':
+            state.mode = 'polly';
+            Object.assign(state.polly, {
+              force: 120,
+              gravity: 45,
+              spinning: 180,
+              centerX: 50,
+              centerY: 50,
+              dirRandomness: 35,
+              speedRandomness: 45,
+              gridSpacing: 10,
+              objectType: 'textured',
+              depthSort: true,
+              startTime: 0.80
+            });
+            break;
+
+          case 'polly_micro':
+            state.mode = 'polly';
+            Object.assign(state.polly, {
+              force: 185,
+              gravity: 15,
+              spinning: 420,
+              centerX: 50,
+              centerY: 55,
+              dirRandomness: 65,
+              speedRandomness: 75,
+              gridSpacing: 5,
+              objectType: 'colored',
+              depthSort: true,
+              startTime: 0.60
+            });
+            state.opticalGlow = true;
+            break;
+
+          case 'polly_zero_g':
+            state.mode = 'polly';
+            Object.assign(state.polly, {
+              force: 85,
+              gravity: -18,
+              spinning: 95,
+              centerX: 50,
+              centerY: 50,
+              dirRandomness: 50,
+              speedRandomness: 60,
+              gridSpacing: 14,
+              objectType: 'textured',
+              depthSort: true,
+              startTime: 0.70
+            });
+            break;
+
+          case 'animator_explode':
+            state.mode = 'animator';
+            Object.assign(state.animator, {
+              basedOn: 'chars',
+              spread: 420,
+              scale: 240,
+              rotation: 145,
+              wiggly: 65,
+              startTime: 0.80,
+              duration: 1.60,
+              easeLow: 75,
+              randomOrder: true,
+              reverse: false
+            });
+            break;
+
+          case 'animator_word':
+            state.mode = 'animator';
+            Object.assign(state.animator, {
+              basedOn: 'words',
+              spread: 340,
+              scale: 320,
+              rotation: -45,
+              wiggly: 30,
+              startTime: 0.75,
+              duration: 1.40,
+              easeLow: 85,
+              randomOrder: false,
+              reverse: false
+            });
+            break;
+
+          case 'animator_implode':
+            state.mode = 'animator';
+            Object.assign(state.animator, {
+              basedOn: 'chars',
+              spread: 460,
+              scale: 260,
+              rotation: 180,
+              wiggly: 55,
+              startTime: 0.20,
+              duration: 1.50,
+              easeLow: 70,
+              randomOrder: true,
+              reverse: true
+            });
+            break;
+        }
+
+        state.currentTime = 0.0;
+        syncControlsFromState();
+        rebuildSimulationCache();
+        renderFrame();
+        setPlaying(true);
+      }
+
+      // --- WIRE UP EVENT LISTENERS ---
+      function initEvents() {
+        // Tabs
+        const tabEffectsBtn = document.getElementById('tabEffectsBtn');
+        const tabCharacterBtn = document.getElementById('tabCharacterBtn');
+        const effectsPanel = document.getElementById('effectsPanelContent');
+        const charPanel = document.getElementById('characterPanelContent');
+
+        tabEffectsBtn.addEventListener('click', () => {
+          tabEffectsBtn.className = 'px-2.5 py-1 rounded-t text-[11px] font-medium bg-ae-panel text-white border-t border-x border-ae-border';
+          tabCharacterBtn.className = 'px-2.5 py-1 rounded-t text-[11px] font-medium text-ae-muted hover:text-gray-200';
+          effectsPanel.classList.remove('hidden');
+          charPanel.classList.add('hidden');
+        });
+
+        tabCharacterBtn.addEventListener('click', () => {
+          tabCharacterBtn.className = 'px-2.5 py-1 rounded-t text-[11px] font-medium bg-ae-panel text-white border-t border-x border-ae-border';
+          tabEffectsBtn.className = 'px-2.5 py-1 rounded-t text-[11px] font-medium text-ae-muted hover:text-gray-200';
+          charPanel.classList.remove('hidden');
+          effectsPanel.classList.add('hidden');
+        });
+
+        // Engine Switcher
+        document.getElementById('modePollyBtn').addEventListener('click', () => {
+          state.mode = 'polly';
+          syncControlsFromState();
+          renderFrame();
+        });
+        document.getElementById('modeAnimatorBtn').addEventListener('click', () => {
+          state.mode = 'animator';
+          syncControlsFromState();
+          renderFrame();
+        });
+
+        // Preset Selector & Reset
+        document.getElementById('quickPresetSelect').addEventListener('change', (e) => {
+          applyPreset(e.target.value);
+        });
+        document.getElementById('resetAllBtn').addEventListener('click', () => {
+          document.getElementById('quickPresetSelect').value = 'polly_classic';
+          state.text = 'EXPLODE';
+          state.fontSize = 128;
+          state.tracking = 6;
+          state.fillColor = '#ffffff';
+          state.enableStroke = false;
+          state.opticalGlow = false;
+          applyPreset('polly_classic');
+        });
+
+        // CC Pixel Polly Inputs
+        const bindSlider = (id, callback) => {
+          document.getElementById(id).addEventListener('input', (e) => {
+            callback(parseFloat(e.target.value));
+            syncControlsFromState();
+            renderFrame();
+          });
+        };
+
+        bindSlider('ctrl_force', (v) => (state.polly.force = v));
+        bindSlider('ctrl_gravity', (v) => (state.polly.gravity = v));
+        bindSlider('ctrl_spinning', (v) => (state.polly.spinning = v));
+        bindSlider('ctrl_centerX', (v) => (state.polly.centerX = v));
+        bindSlider('ctrl_centerY', (v) => (state.polly.centerY = v));
+        bindSlider('ctrl_dirRand', (v) => (state.polly.dirRandomness = v));
+        bindSlider('ctrl_speedRand', (v) => (state.polly.speedRandomness = v));
+        bindSlider('ctrl_startTime', (v) => (state.polly.startTime = v));
+
+        document.getElementById('ctrl_gridSpacing').addEventListener('input', (e) => {
+          state.polly.gridSpacing = parseInt(e.target.value, 10);
+          syncControlsFromState();
+          buildPollyShards();
+          renderFrame();
+        });
+
+        document.getElementById('ctrl_objectType').addEventListener('change', (e) => {
+          state.polly.objectType = e.target.value;
+          renderFrame();
+        });
+
+        document.getElementById('ctrl_depthSort').addEventListener('change', (e) => {
+          state.polly.depthSort = e.target.checked;
+          renderFrame();
+        });
+
+        document.getElementById('ctrl_showCrosshair').addEventListener('change', (e) => {
+          state.polly.showCrosshair = e.target.checked;
+          renderFrame();
+        });
+
+        // Text Animator Inputs
+        document.getElementById('anim_basedOn').addEventListener('change', (e) => {
+          state.animator.basedOn = e.target.value;
+          buildAnimatorItems();
+          renderFrame();
+        });
+        bindSlider('anim_spread', (v) => (state.animator.spread = v));
+        bindSlider('anim_scale', (v) => (state.animator.scale = v));
+        bindSlider('anim_rotation', (v) => (state.animator.rotation = v));
+        bindSlider('anim_wiggly', (v) => (state.animator.wiggly = v));
+        bindSlider('anim_start', (v) => (state.animator.startTime = v));
+        bindSlider('anim_dur', (v) => (state.animator.duration = v));
+        bindSlider('anim_ease', (v) => (state.animator.easeLow = v));
+
+        document.getElementById('anim_randomOrder').addEventListener('change', (e) => {
+          state.animator.randomOrder = e.target.checked;
+          renderFrame();
+        });
+        document.getElementById('anim_reverse').addEventListener('change', (e) => {
+          state.animator.reverse = e.target.checked;
+          renderFrame();
+        });
+
+        // Composition Switches
+        document.getElementById('fx_motionBlur').addEventListener('change', (e) => {
+          state.motionBlur = e.target.checked;
+          renderFrame();
+        });
+        document.getElementById('fx_glow').addEventListener('change', (e) => {
+          state.opticalGlow = e.target.checked;
+          renderFrame();
+        });
+
+        // Text Editing (Both Character Tab & Top Quick Bar)
+        const handleTextChange = (newText) => {
+          state.text = newText;
+          syncControlsFromState();
+          rebuildSimulationCache();
+          renderFrame();
+        };
+
+        document.getElementById('textInput').addEventListener('input', (e) => {
+          handleTextChange(e.target.value);
+        });
+        document.getElementById('quickTextInput').addEventListener('input', (e) => {
+          handleTextChange(e.target.value);
+        });
+
+        // Font & Styling
+        document.getElementById('fontFamilySelect').addEventListener('change', (e) => {
+          state.fontFamily = e.target.value;
+          rebuildSimulationCache();
+          renderFrame();
+        });
+        document.getElementById('fontSizeSlider').addEventListener('input', (e) => {
+          state.fontSize = parseInt(e.target.value, 10);
+          syncControlsFromState();
+          rebuildSimulationCache();
+          renderFrame();
+        });
+        document.getElementById('trackingSlider').addEventListener('input', (e) => {
+          state.tracking = parseInt(e.target.value, 10);
+          syncControlsFromState();
+          rebuildSimulationCache();
+          renderFrame();
+        });
+        document.getElementById('fillColorPicker').addEventListener('input', (e) => {
+          state.fillColor = e.target.value;
+          rebuildSimulationCache();
+          renderFrame();
+        });
+        document.getElementById('strokeColorPicker').addEventListener('input', (e) => {
+          state.strokeColor = e.target.value;
+          rebuildSimulationCache();
+          renderFrame();
+        });
+        document.getElementById('enableStroke').addEventListener('change', (e) => {
+          state.enableStroke = e.target.checked;
+          rebuildSimulationCache();
+          renderFrame();
+        });
+        document.getElementById('bgColorPicker').addEventListener('input', (e) => {
+          state.bgColor = e.target.value;
+          renderFrame();
+        });
+        document.getElementById('transparentBgToggle').addEventListener('change', (e) => {
+          state.transparentBg = e.target.checked;
+          document.getElementById('compAspectWrapper').classList.toggle('checkerboard', state.transparentBg);
+          renderFrame();
+        });
+        document.getElementById('toggleSafeMargins').addEventListener('click', () => {
+          state.showSafeGuides = !state.showSafeGuides;
+          document.getElementById('safeGuidesOverlay').classList.toggle('hidden', !state.showSafeGuides);
+        });
+
+        // Canvas Interactive Force Center Crosshair Dragging (Mouse & Touch)
+        const updateForceCenterFromPointer = (clientX, clientY) => {
+          if (state.mode !== 'polly') return;
+          const rect = canvas.getBoundingClientRect();
+          const xPct = Math.round(Math.max(0, Math.min(100, ((clientX - rect.left) / rect.width) * 100)));
+          const yPct = Math.round(Math.max(0, Math.min(100, ((clientY - rect.top) / rect.height) * 100)));
+          state.polly.centerX = xPct;
+          state.polly.centerY = yPct;
+          syncControlsFromState();
+          renderFrame();
+        };
+
+        canvas.addEventListener('mousedown', (e) => {
+          if (state.mode === 'polly') {
+            isDraggingTarget = true;
+            updateForceCenterFromPointer(e.clientX, e.clientY);
+          }
+        });
+        window.addEventListener('mousemove', (e) => {
+          if (isDraggingTarget) {
+            updateForceCenterFromPointer(e.clientX, e.clientY);
+          }
+        });
+        window.addEventListener('mouseup', () => {
+          isDraggingTarget = false;
+        });
+
+        canvas.addEventListener('touchstart', (e) => {
+          if (state.mode === 'polly' && e.touches.length > 0) {
+            isDraggingTarget = true;
+            updateForceCenterFromPointer(e.touches[0].clientX, e.touches[0].clientY);
+          }
+        }, { passive: true });
+        window.addEventListener('touchmove', (e) => {
+          if (isDraggingTarget && e.touches.length > 0) {
+            updateForceCenterFromPointer(e.touches[0].clientX, e.touches[0].clientY);
+          }
+        }, { passive: true });
+        window.addEventListener('touchend', () => {
+          isDraggingTarget = false;
+        });
+
+        // Transport Controls
+        document.getElementById('btnPlayPause').addEventListener('click', () => {
+          if (!state.isPlaying && state.currentTime >= DURATION - 0.01) {
+            state.currentTime = 0;
+          }
+          setPlaying(!state.isPlaying);
+        });
+
+        document.getElementById('btnFirstFrame').addEventListener('click', () => {
+          setPlaying(false);
+          state.currentTime = 0;
+          updateTimelineUI();
+          renderFrame();
+        });
+
+        document.getElementById('btnLastFrame').addEventListener('click', () => {
+          setPlaying(false);
+          state.currentTime = DURATION;
+          updateTimelineUI();
+          renderFrame();
+        });
+
+        document.getElementById('btnPrevFrame').addEventListener('click', () => {
+          setPlaying(false);
+          state.currentTime = Math.max(0, state.currentTime - 1 / FPS);
+          updateTimelineUI();
+          renderFrame();
+        });
+
+        document.getElementById('btnNextFrame').addEventListener('click', () => {
+          setPlaying(false);
+          state.currentTime = Math.min(DURATION, state.currentTime + 1 / FPS);
+          updateTimelineUI();
+          renderFrame();
+        });
+
+        document.getElementById('loopPlaybackToggle').addEventListener('change', (e) => {
+          state.loop = e.target.checked;
+        });
+
+        // Spacebar Play/Pause shortcut (when not typing in inputs)
+        window.addEventListener('keydown', (e) => {
+          const tag = document.activeElement.tagName.toLowerCase();
+          if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+          if (e.code === 'Space') {
+            e.preventDefault();
+            if (!state.isPlaying && state.currentTime >= DURATION - 0.01) {
+              state.currentTime = 0;
+            }
+            setPlaying(!state.isPlaying);
+          }
+        });
+
+        // Timeline Scrubbing & Keyframe Diamond Dragging
+        const trackArea = document.getElementById('timelineTrackArea');
+        const kfStart = document.getElementById('kfStartDiamond');
+        const kfEnd = document.getElementById('kfEndDiamond');
+
+        kfStart.addEventListener('mousedown', (e) => {
+          e.stopPropagation();
+          draggingKeyframe = 'start';
+        });
+        kfEnd.addEventListener('mousedown', (e) => {
+          e.stopPropagation();
+          draggingKeyframe = 'end';
+        });
+
+        const scrubToPointer = (clientX) => {
+          const rect = trackArea.getBoundingClientRect();
+          const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+          const timeVal = Number((ratio * DURATION).toFixed(2));
+
+          if (draggingKeyframe === 'start') {
+            if (state.mode === 'polly') {
+              state.polly.startTime = Math.min(4.5, timeVal);
+            } else {
+              state.animator.startTime = Math.min(4.0, timeVal);
+            }
+            syncControlsFromState();
+            renderFrame();
+          } else if (draggingKeyframe === 'end') {
+            const startT = state.mode === 'polly' ? state.polly.startTime : state.animator.startTime;
+            const newDur = Math.max(0.2, Math.min(4.2, timeVal - startT));
+            if (state.mode === 'animator') {
+              state.animator.duration = Number(newDur.toFixed(2));
+            }
+            syncControlsFromState();
+            renderFrame();
+          } else {
+            state.currentTime = timeVal;
+            updateTimelineUI();
+            renderFrame();
+          }
+        };
+
+        trackArea.addEventListener('mousedown', (e) => {
+          setPlaying(false);
+          isScrubbingTimeline = true;
+          scrubToPointer(e.clientX);
+        });
+
+        window.addEventListener('mousemove', (e) => {
+          if (isScrubbingTimeline || draggingKeyframe) {
+            scrubToPointer(e.clientX);
+          }
+        });
+
+        window.addEventListener('mouseup', () => {
+          isScrubbingTimeline = false;
+          draggingKeyframe = null;
+        });
+
+        // Touch support for timeline scrubbing
+        trackArea.addEventListener('touchstart', (e) => {
+          if (e.touches.length > 0) {
+            setPlaying(false);
+            isScrubbingTimeline = true;
+            scrubToPointer(e.touches[0].clientX);
+          }
+        }, { passive: true });
+        window.addEventListener('touchmove', (e) => {
+          if (isScrubbingTimeline && e.touches.length > 0) {
+            scrubToPointer(e.touches[0].clientX);
+          }
+        }, { passive: true });
+        window.addEventListener('touchend', () => {
+          isScrubbingTimeline = false;
+        });
+
+        window.addEventListener('resize', resizeCanvas);
+      }
+
+      // --- INITIALIZE APPLICATION ---
+      window.addEventListener('load', () => {
+        buildTimelineRuler();
+        initEvents();
+        syncControlsFromState();
+        resizeCanvas();
+        setPlaying(true);
+        requestAnimationFrame(animationLoop);
+      });
+    })();
+  </script>
+</body>
+</html>
