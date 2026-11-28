@@ -31,8 +31,8 @@ adb shell input tap 1014 1678; sleep 3; shot 11_edit_open
 adb shell input keyevent KEYCODE_MOVE_END; adb shell input keyevent --longpress KEYCODE_DEL; sleep 1
 adb shell input text "Hello%sWorld"; sleep 2; shot 12_typed
 # select the word "World" with a double tap on the right half of the field text
-adb shell input keyevent KEYCODE_MOVE_END
-for i in 1 2 3 4 5; do adb shell input keycombination KEYCODE_SHIFT_LEFT KEYCODE_DPAD_LEFT; done; sleep 1; shot 13_selected
+# real selection: long-press on the word "World" in the input field (real px ~ (402,1434)); Shift+Left only made an IME composing underline
+adb shell input swipe 402 1434 402 1434 900; sleep 2; shot 13_selected
 adb shell input keyevent KEYCODE_BACK; sleep 2; shot 14_after_back
 adb shell input tap 489 1551; sleep 3; shot 15_style_tab
 adb shell input tap 647 1663; sleep 3; shot 16_fill_yellow

@@ -24,6 +24,7 @@ public final class StyleCopyHook {
             OLD.remove();
             if (o == null || text == null || !text.equals(o[0])) return false;
             int[] r = SelectionTracker.range(text);
+            SfLog.i("F004 copy range=" + (r == null ? "none" : r[0] + "-" + r[1]) + " colorChanged=" + (((Long) o[2]).longValue() != color));
             if (r == null) return false;
             if (r[0] == 0 && r[1] >= text.length()) { // everything highlighted = whole layer (spans keep up relatively)
                 float os = ((Float) o[1]).floatValue();

@@ -22,6 +22,7 @@ public final class SelectionTracker {
             String text = annotated == null ? null : annotated.toString();
             if (text == null || text.length() == 0) return;
             int s = (int) (packed >>> 32), e = (int) packed;
+            SfLog.i("F004 sel " + s + "-" + e + " len=" + text.length());
             if (s == e) return; // a collapsed cursor (e.g. the editor closing) must not erase the last highlight
             synchronized (LAST) { LAST.put(text, new long[] {s, e, System.currentTimeMillis()}); }
         } catch (Throwable t) { /* ignore */ }
