@@ -287,6 +287,89 @@ def patch_drawing(work: Path, marker_cls: str, time_field: str):
     return f.name
 
 
+def find_marker_lambda(work: Path, marker_cls: str):
+    """The synthetic lambda whose switch case constructs a marker via (J)V: returns (class descriptor, int switch field, case index)."""
+    hits = []
+    ctor = re.compile(r"new-instance (\w+), %s\s+(?:\S[^\n]*\n\s*)*?invoke-direct \{\1, \w+, \w+\}, %s-><init>\(J\)V" % (re.escape(marker_cls), re.escape(marker_cls)))
+    for f in smali_files(work):
+        t = read(f)
+        if ".class public final synthetic" not in t or marker_cls not in t or "packed-switch" not in t:
+            continue
+        m = re.search(r"\.method public final \w+\(\)Ljava/lang/Object;(.*?)\.end method", t, re.S)
+        if not m:
+            continue
+        body = m.group(1)
+        psw = re.search(r"packed-switch (\w+), :(\w+)", body)
+        if not psw:
+            continue
+        ig = list(re.finditer(r"iget %s, \w+, (L[\w/$]+;)->(\w+):I" % psw.group(1), body[:psw.start()]))
+        if not ig:
+            continue
+
+        class _SW:  # (class, field, table label) in the shape the code below expects
+            def group(self, i):
+                return {2: ig[-1].group(1), 3: ig[-1].group(2), 4: psw.group(2)}[i]
+        sw = _SW()
+        tbl = re.search(r":%s\s+\.packed-switch (0x[0-9a-f]+)(.*?)\.end packed-switch" % sw.group(4), body, re.S)
+        if not tbl:
+            continue
+        first = int(tbl.group(1), 16)
+        labels = re.findall(r":(\w+)", tbl.group(2))
+        for i, lab in enumerate(labels):
+            seg = re.search(r"\n    :%s\n(.*?)(?=\n    :pswitch_\w+\n|\Z)" % lab, body, re.S)
+            if seg and f"new-instance" in seg.group(1) and f"{marker_cls}-><init>(J)V" in seg.group(1):
+                hits.append((sw.group(2), sw.group(3), first + i))
+    if len(hits) != 1:
+        raise AnchorError("F002_MARKER_LAMBDA",
+                          f"expected exactly one lambda switch-case that constructs the marker with (J)V, found {len(hits)}")
+    return hits[0]
+
+
+def patch_mark_button(work: Path, marker_cls: str, iface: str, modifier: str) -> str:
+    """Hook the Compose clickable() factories so the real Mark button (whose onClick is the marker lambda, possibly
+    wrapped) becomes a click + long-press target. Same idea the app itself uses for its orientation row."""
+    lam, field, idx = find_marker_lambda(work, marker_cls)
+    comb = find_combined_clickable(work, modifier, iface)
+    jlam = lam[1:-1].replace("/", ".")
+    patched = []
+    method = re.compile(r"(\.method public static (?:final )?(\w+)\(([^)]*)\)%s\n    \.locals (\d+)\n)(.*?)(\.end method)" % re.escape(modifier), re.S)
+    for f in work.glob("smali*/androidx/compose/foundation/*.smali"):
+        t = read(f)
+        if "ClickableElement;" not in t or "MarkerClickHook" in t:
+            continue
+        out, pos, changed = [], 0, 0
+        for m in method.finditer(t):
+            body = m.group(5)
+            if "new-instance" not in body or "Landroidx/compose/foundation/ClickableElement;" not in body:
+                continue
+            params = re.findall(r"\[*(?:[ZBSCIJFD]|L[\w/$]+;)", m.group(3))
+            idxs = [i for i, p in enumerate(params) if p == iface]
+            if len(idxs) != 1 or params[0] != modifier:
+                continue
+            reg = f"p{idxs[0]}"
+            locals_n = max(int(m.group(4)), 3)
+            hook = (
+                f'    const-string v0, "{jlam}"\n\n    const-string v1, "{field}"\n\n    const/4 v2, 0x{idx:x}\n\n'
+                f"    invoke-static {{{reg}, v0, v1, v2}}, Lcom/motionsalt/saltyflaw/MarkerClickHook;->isMarkerClick(Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;I)Z\n\n"
+                f"    move-result v0\n\n    if-eqz v0, :sf_not_marker\n\n"
+                f"    sget-object v0, L{LONGCLICK_CLASS};->INSTANCE:L{LONGCLICK_CLASS};\n\n"
+                f"    invoke-static {{p0, v0, {reg}}}, {comb[0]}->{comb[1]}({modifier}{iface}{iface}){modifier}\n\n"
+                f"    move-result-object p0\n\n    return-object p0\n\n    :sf_not_marker\n"
+            )
+            head = m.group(1).replace(f".locals {m.group(4)}\n", f".locals {locals_n}\n")
+            out.append(t[pos:m.start()])
+            out.append(head + hook + body + m.group(6))
+            pos = m.end()
+            changed += 1
+            patched.append(f"{f.stem}.{m.group(2)}")
+        if changed:
+            out.append(t[pos:])
+            f.write_text("".join(out), encoding="utf-8")
+    if not patched:
+        raise AnchorError("F002_CLICKABLE_FACTORIES", "no clickable(Modifier, ..., onClick) factory with a ClickableElement found")
+    return f"lambda={lam}.{field}=={idx} factories={','.join(patched)}"
+
+
 def verify_reachability(work: Path) -> None:
     """Post-patch checks: the long-press chain is connected end to end, and every class/method the
     glue reaches by reflection still exists (a rename would otherwise fail silently on a phone)."""
@@ -321,6 +404,8 @@ def main() -> None:
     work = a.work_dir
     marker_cls, time_field, _ = find_marker_class(work)
     iface, unit_cls, unit_field = patch_bookmark_helper(work)
+    modifier_t = re.search(r"invoke-static \{v0, v1, v4\}, [\w/$;]+->\w+\((L[\w/$]+;)", read(next(p for p in smali_files(work) if p.name == "TimelineBookmarkHelper.smali" and "playback" in str(p)))).group(1)
+    mark_btn = patch_mark_button(work, marker_cls, iface, modifier_t)
     # generated class implements the same () -> Unit interface under its real method name
     name = iface_method_name(work, iface)
     write_longclick_class(work, iface, unit_cls, unit_field)
@@ -332,7 +417,7 @@ def main() -> None:
     draw = patch_drawing(work, marker_cls, time_field)
     verify_reachability(work)
     print(json.dumps({"status": "applied_cleanly",
-                      "notes": f"marker={marker_cls} create@{created} serializer@{ser} draw@{draw}"}))
+                      "notes": f"marker={marker_cls} create@{created} serializer@{ser} draw@{draw} markbutton[{mark_btn}]"}))
 
 
 if __name__ == "__main__":

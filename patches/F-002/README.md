@@ -20,3 +20,9 @@ Projects without the key (old KeyFlaw / older SaltyFlaw) load with all markers i
 the marker button icon is not tinted yet.
 
 **Tests**: `mod/tests/MarkerColorsTests.java` (default blue, set color, two markers, save/reload mixed, old project, restart persistence).
+
+## Real Mark button hook (session 7)
+`TimelineBookmarkHelper.attachClickable` was NOT the on-screen Mark button (a long-press there created a marker like a tap).
+The button's onClick is the marker-creating lambda (case 1 of `LuhUewcC` on 1.6.0). `patch_mark_button` inserts, at the top of the
+Compose clickable factories, `MarkerClickHook.isMarkerClick(onClick, <lambda class>, <switch field>, <case>)`; when true the
+factory returns `combinedClickable(onClick, onLongClick = MarkerLongClick)`. The app does the same for its own `OrientationRowClick`.
