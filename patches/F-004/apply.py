@@ -117,6 +117,39 @@ def patch_renderer_run(work: Path) -> str:
     return f"{f.name} (glyph-run method, v{p1}/v{p2}/p7=v{p7})"
 
 
+def diag_wrap_drawtext(work: Path, repo_root: Path) -> str:
+    """TEMPORARY recon: if patches/F-004/DIAG_ON exists, log every method that draws text (once, with a stack)."""
+    if not (repo_root / "patches" / "F-004" / "DIAG_ON").exists():
+        return "diag off"
+    n = 0
+    meth = re.compile(r"^(\.method [^\n]*? (\w+)\([^\n]*\n)(.*?)^\.end method", re.M | re.S)
+    for f in smali_files(work):
+        s = read(f)
+        if not re.search(r"Canvas;->drawText|Layout;->draw\(", s):
+            continue
+        cls = re.search(r"^\.class [^\n]*? (L[^;]+);", s, re.M).group(1)
+        out, last = [], 0
+        for m in meth.finditer(s):
+            body = m.group(3)
+            if not re.search(r"Canvas;->drawText|Layout;->draw\(", body):
+                continue
+            lm = re.search(r"^ *\.locals (\d+)\n", body, re.M)
+            if not lm or int(lm.group(1)) < 1:
+                continue
+            om = re.search(r"^    [a-z][^\n]*\n", body[lm.end():], re.M)
+            if not om:
+                continue
+            pos = m.start(3) + lm.end() + om.start()
+            name = f"{cls}.{m.group(2)}"
+            ins = f"    const-string v0, \"{name}\"\n\n    invoke-static {{v0}}, {PKG}/SfDiag;->enter(Ljava/lang/String;)V\n\n"
+            out.append((pos, ins)); n += 1
+        for pos, ins in reversed(out):
+            s = s[:pos] + ins + s[pos:]
+        if out:
+            f.write_text(s, encoding="utf-8")
+    return f"diag wrapped {n} methods"
+
+
 def is_function1(work: Path, cls: str) -> bool:
     """True when `cls` is an interface whose abstract method is invoke(Object)Object (a one-argument lambda type)."""
     for d in sorted(work.glob("smali*")):
@@ -354,9 +387,10 @@ def main() -> None:
     a = ap.parse_args()
     r = patch_renderer(a.work_dir)
     r2 = patch_renderer_run(a.work_dir)
+    dg = diag_wrap_drawtext(a.work_dir, a.repo_root)
     t = patch_textfieldvalue(a.work_dir)
     c = patch_text_model_copy(a.work_dir)
-    print(json.dumps({"status": "applied_cleanly", "notes": f"renderer@{r} run@{r2} tfv@{t} copy@{c}"}))
+    print(json.dumps({"status": "applied_cleanly", "notes": f"renderer@{r} run@{r2} {dg} tfv@{t} copy@{c}"}))
 
 
 if __name__ == "__main__":
