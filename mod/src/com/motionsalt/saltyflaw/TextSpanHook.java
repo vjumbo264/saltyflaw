@@ -1,6 +1,9 @@
 package com.motionsalt.saltyflaw;
 
 import android.graphics.Paint;
+import android.text.Spannable;
+import android.text.SpannableString;
+import android.text.style.ForegroundColorSpan;
 import java.util.WeakHashMap;
 
 /**
@@ -14,7 +17,30 @@ public final class TextSpanHook {
 
     private static int logged, calls;
 
+    private static int wrapLogged;
+
     private TextSpanHook() {}
+
+    /** Called at the entry of the app's StaticLayout factory: returns the text with ForegroundColorSpans for stored ranges. Never throws. */
+    public static CharSequence wrap(CharSequence text) {
+        try {
+            if (text == null || SpanStore.isEmpty()) return text;
+            TextSpans sp = SpanStore.get(text.toString());
+            if (sp == null || sp.isEmpty()) return text;
+            SpannableString out = new SpannableString(text);
+            int len = out.length();
+            for (TextSpans.Span s : sp.list()) {
+                int a = Math.max(0, Math.min(len, s.start)), b = Math.max(0, Math.min(len, s.end));
+                if (b <= a || s.color == null) continue;
+                out.setSpan(new ForegroundColorSpan(s.color.intValue()), a, b, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
+            }
+            if (wrapLogged < 6) { wrapLogged++; SfLog.i("F004 layout wrap len=" + len + " spans=" + sp.list().size()); }
+            return out;
+        } catch (Throwable t) {
+            return text;
+        }
+    }
+
 
     public static void apply(CharSequence text, int index, Paint paint) {
         try {

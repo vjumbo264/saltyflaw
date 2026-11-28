@@ -117,6 +117,36 @@ def patch_renderer_run(work: Path) -> str:
     return f"{f.name} (glyph-run method, v{p1}/v{p2}/p7=v{p7})"
 
 
+def patch_layout_wrap(work: Path) -> str:
+    """Third preview text path (the one the viewport really uses): the full android StaticLayout factory
+    (CharSequence, TextPaint, int, int, TextDirectionHeuristic, Layout.Alignment, ...)StaticLayout. At its entry the
+    text is passed through TextSpanHook.wrap, which returns a Spannable carrying ForegroundColorSpans for stored ranges."""
+    pat = re.compile(r"^\.method [^\n(]*\(Ljava/lang/CharSequence;Landroid/text/TextPaint;IILandroid/text/TextDirectionHeuristic;Landroid/text/Layout\$Alignment;[^\n)]*\)Landroid/text/StaticLayout;\n(.*?)^\.end method", re.M | re.S)
+    cands = []
+    for f in smali_files(work):
+        s = read(f)
+        if "StaticLayout$Builder;->obtain" not in s:
+            continue
+        for m in pat.finditer(s):
+            if "StaticLayout$Builder;->obtain" in m.group(1):
+                cands.append((f, m))
+    if len(cands) != 1:
+        raise AnchorError("F004_LAYOUT_METHOD", f"expected exactly one full StaticLayout factory (CharSequence,TextPaint,int,int,TextDirectionHeuristic,Alignment,...), found {len(cands)}")
+    f, m = cands[0]
+    t = read(f)
+    body = m.group(1)
+    if "TextSpanHook" in body:
+        raise AnchorError("F004_LAYOUT_ALREADY_PATCHED", f"{f.name} layout factory already patched")
+    lm = re.search(r"^( *)\.locals (\d+)\n", body, re.M)
+    if not lm:
+        raise AnchorError("F004_LAYOUT_LOCALS", "no .locals line in the StaticLayout factory")
+    pos = m.start(1) + lm.end()
+    ins = (f"\n    invoke-static/range {{p0 .. p0}}, {PKG}/TextSpanHook;->wrap(Ljava/lang/CharSequence;)Ljava/lang/CharSequence;\n\n"
+           f"    move-result-object p0\n\n")
+    f.write_text(t[:pos] + ins + t[pos:], encoding="utf-8")
+    return f"{f.name} (StaticLayout factory entry, p0 wrapped)"
+
+
 def diag_wrap_drawtext(work: Path, repo_root: Path) -> str:
     """TEMPORARY recon: if patches/F-004/DIAG_ON exists, log every method that draws text (once, with a stack)."""
     if not (repo_root / "patches" / "F-004" / "DIAG_ON").exists():
@@ -387,10 +417,11 @@ def main() -> None:
     a = ap.parse_args()
     r = patch_renderer(a.work_dir)
     r2 = patch_renderer_run(a.work_dir)
+    r3 = patch_layout_wrap(a.work_dir)
     dg = diag_wrap_drawtext(a.work_dir, a.repo_root)
     t = patch_textfieldvalue(a.work_dir)
     c = patch_text_model_copy(a.work_dir)
-    print(json.dumps({"status": "applied_cleanly", "notes": f"renderer@{r} run@{r2} {dg} tfv@{t} copy@{c}"}))
+    print(json.dumps({"status": "applied_cleanly", "notes": f"renderer@{r} run@{r2} layout@{r3} {dg} tfv@{t} copy@{c}"}))
 
 
 if __name__ == "__main__":
