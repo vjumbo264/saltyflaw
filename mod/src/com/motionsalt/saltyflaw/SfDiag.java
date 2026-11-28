@@ -1,20 +1,23 @@
 package com.motionsalt.saltyflaw;
 
-import java.util.HashSet;
+import java.util.HashMap;
 
 /** TEMPORARY diagnostics (F-004 recon): logs each text-drawing method once, with a short stack. Never throws. */
 public final class SfDiag {
-    private static final HashSet<String> SEEN = new HashSet<String>();
+    private static final HashMap<String,Integer> SEEN = new HashMap<String,Integer>();
     private SfDiag() {}
 
     public static void enter(String name) {
         try {
             synchronized (SEEN) {
-                if (SEEN.size() > 300 || !SEEN.add(name)) return;
+                if (SEEN.size() > 300) return;
+                Integer c = SEEN.get(name); int n = c == null ? 0 : c;
+                if (n >= 40) return;
+                SEEN.put(name, n + 1);
             }
             StringBuilder sb = new StringBuilder("DIAG draws-text ").append(name).append(" thread=").append(Thread.currentThread().getName()).append(" stack:");
             StackTraceElement[] st = new Throwable().getStackTrace();
-            for (int i = 1; i < st.length && i < 9; i++) sb.append(" < ").append(st[i].getClassName()).append('.').append(st[i].getMethodName());
+            for (int i = 1; i < st.length && i < 16; i++) sb.append(" < ").append(st[i].getClassName()).append('.').append(st[i].getMethodName());
             SfLog.i(sb.toString());
         } catch (Throwable t) { /* ignore */ }
     }

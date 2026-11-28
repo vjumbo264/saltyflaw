@@ -302,3 +302,8 @@ Append-only engineering notebook. Newest entries at the bottom. Never delete old
 - Evidence: logcat main-32 has `DIAG draws-text` only for `t8ti8E.fzZ6OQ2f` and `AFqQh.l5z18uwsb` (UI labels). NO drawTextRun/drawText user (incl. both F-004 hooks) ran during the whole flow, even at text creation. So preview text is NOT drawn via Canvas.drawText*/Layout.draw.
 - Candidates found by smali grep (ref APK 1.6.0, sha256 d02d8f68...b275): Paint.getTextPath in `riQFhdRqp.v1mQyGQ4` (per-glyph loop building Path; class refs DuKQPd/FreRmB 26x), `edPm9s`, `RSQfAT`; Canvas.drawGlyphs in `rz4oKV` (a bridge/synthetic helper), drawTextOnPath/drawPosText in `tAaDT`.
 - Intent: extend DIAG regex to also wrap getTextPath/drawGlyphs/drawPosText methods, rebuild, rerun emulator flow f004, read which one fires with its stack.
+
+### 2026-11-28T22:05:00Z — Session 13: emulator main-33 (sf.45) same two DIAG methods; hypothesis: SfDiag dedupes by method name
+- main-33 DIAG output identical to main-32. Screenshot 16: preview text still all white after Fill=yellow on highlight 16-21.
+- Hypothesis (UNCONFIRMED): preview text is Compose text drawn via `AFqQh.l5z18uwsb` (Layout.draw wrapper; stack AFqQh < E60e8O < HhKgX (Compose paragraph) < lB2AP7DWq). It fired once early for a UI label and SfDiag logged it only once. Fix diag: allow 40 logs per method, 16-frame stacks, then correlate timestamps with flow steps. If confirmed, spans must be applied at the Compose AnnotatedString/Paragraph level, not in a Canvas glyph hook.
+- Text model DuKQPd: color = field cXGPd (J), strokeColor = JRlVn4f (J), text = fzZ6OQ2f, fontSize v1mQyGQ4 (F). Readers of cXGPd: WHNQv, Gknxw5QGN, t01, D0ZQJg0mw, LbnjhuuwC, m6ot1c7z, f7rngDW (all huge merged classes).
