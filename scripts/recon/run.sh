@@ -1,9 +1,5 @@
 #!/bin/bash
 A=$1; O=$2
-wc -l "$A/smali/Dmla8.smali" "$A/smali/Qg2HQxDxJ.smali" > "$O/sizes.txt"
-cp "$A/smali/Dmla8.smali" "$O/Dmla8.smali"
-cp "$A/smali/Qg2HQxDxJ.smali" "$O/Qg2HQxDxJ.smali"
-cp "$A/smali/HrxI1KMwi.smali" "$O/HrxI1KMwi.smali"
-grep -n '^\.class\|^\.field\|^\.method' "$A/smali/zRCXmpJf.smali" > "$O/outline_zRCXmpJf.txt"
-grep -n '^\.class\|^\.field\|^\.method' "$A/smali/pMq06i.smali" > "$O/outline_pMq06i.txt" 2>/dev/null
-grep -rIl --include=*.smali -F 'LQg2HQxDxJ;' "$A"/smali* | sed "s#$A/##" > "$O/qg_users.txt"
+sed -n 185,1712p "$A/smali/zRCXmpJf.smali" | grep -E 'const-string|# [-0-9.]+f|sput-object|const/(4|16|high16)|const ' > "$O/zRCXmpJf_clinit.txt"
+for L in a 9; do echo "##### pswitch_$L"; awk -v s="    :pswitch_$L" '$0==s{f=1;next} f&&/^    :pswitch_[0-9a-f]+$/{exit} f{print}' "$A/smali/Dmla8.smali" | grep -E 'sget-object|invoke-(static|virtual)|# [-0-9.]+f|const-string|const-wide' | grep -v getClass; done > "$O/pop_builders.txt"
+grep -n '^\.method.*Yyico227r\|^\.method.*W1zmcafL' "$A/smali/usaMvqbl.smali" > "$O/usa_methods.txt"
