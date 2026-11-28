@@ -249,3 +249,4 @@ Append-only engineering notebook. Newest entries at the bottom. Never delete old
 - Text tab (1080x2400-ish emulator, screenshot 724 wide): text row with pencil at ~(680,1125); Font row; weight chips (Light/Regular/Medium/SemiBold); **Size = the app's bar slider + number box (48)** at y~1375. Tabs Text/Style/Layout/Animator at y~1040 (Style x~328). So the size control already is the app's normal bar control; no new control needed.
 - No crash with sf.35 (hooks load). Flow v1 did not open the editor (tap_text 'Edit Text' not found); flow now taps the pencil by coordinates.
 - Mixed display TODO: hook the number box / bar to show blank when StyleCopyHook.displaySize is NaN.
+- NOTE coordinates: emulator screenshots are scaled 724/1080 (x1.49 to real px). adb taps use REAL px: pencil (1014,1678), Style tab (489,1551), Size number box ~(1000,2050). Flow fixed accordingly.
