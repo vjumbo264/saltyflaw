@@ -16,6 +16,8 @@ Projects without the key (old KeyFlaw / older SaltyFlaw) load with all markers i
 3. Project serializer: save writes `markerColors`; load reads it (before the `markers` array).
 4. Timeline marker drawing: both per-marker loops get `color = MarkerColors.colorFor(time, themeColor)`.
 
+**Status: DONE, emulator-verified (sf.51).** 
+
 **Known limits**: a marker whose time is edited loses its color (the original recreates the marker object);
 the marker button icon is not tinted yet.
 

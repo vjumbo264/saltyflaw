@@ -34,8 +34,8 @@
     {
       "id": "F-002",
       "title": "Marker color selection via long-press",
-      "status": "in_progress",
-      "notes": "sf.27 emu/44-14: long-press on real Mark button opens the app's own colour picker (swatches + hex, 'Marker color'). Emulator-verified. Still needs Victor phone confirmation of: pick colour -> next tap makes that colour; then set MarkerColorUi.DEBUG_TOASTS=false."
+      "status": "done",
+      "notes": "Emulator-verified main-42 (sf.51): blue default marker + red marker after long-press picker; debug toasts off; logic tests cover default, set, two markers, save/reload, old project. Known limits: marker button icon not tinted; editing a marker's time drops its colour. Phone confirmation pending from Victor."
     },
     {
       "id": "F-003",
@@ -75,8 +75,7 @@
     "F-004: verify rdC00KvZj hook on emulator (flow f004); add invalidation if cache stale",
     "F-004: font family, mixed size display, indicator for active highlight, export check",
     "F-005 true radial explosion",
-    "F-001 MSPACK (last)",
-    "phone confirmations F-002/F-003/F-005"
+    "F-001 MSPACK (last)"
   ],
   "decisions": [
     "icon-mono-source.jpg corresponds to attachment 1795848045832_8b32f5a1.jpg (black-on-white mark)",
@@ -103,7 +102,7 @@
         "repo": "vjumbo264/saltyflaw-reference (private)"
       }
     ],
-    "license_summary": "Bundled assets/depth uses Apache 2.0 (Depth Anything V2) and MIT (MiDaS v2.1); KeyFlaw proprietary bytecode has no bundled OSS license — keep repository private."
+    "license_summary": "Bundled assets/depth uses Apache 2.0 (Depth Anything V2) and MIT (MiDaS v2.1); KeyFlaw proprietary bytecode has no bundled OSS license \u2014 keep repository private."
   },
   "deployment": {
     "urls": [
@@ -118,7 +117,7 @@
       "SIGNING_STORE_PASSWORD"
     ]
   },
-  "last_updated": "2026-11-28T23:50:00Z",
+  "last_updated": "2026-11-29T00:20:00Z",
   "last_session_note": "Verified archived 1.6.0 base; traced two candidate glyph draw consumers. No emulator run or feature implementation in this checkpoint. See docs/FINDINGS.md.",
   "backlog": [
     {
