@@ -4,7 +4,7 @@ Every patch script under `patches/<feature-id>/apply.py` uses **semantic pattern
 
 ## Queue Execution Order
 1. `F-000` — Foundation, branding, icons, authority, version, gate bypass, suite scan dirs
-2. `F-002` — Marker color selection via long-press *(pending)*
+2. `F-002` — Marker color selection via long-press
 3. `F-003` — Preview channel view switcher (`Normal`/`R`/`G`/`B`/`A`) *(pending)*
 4. `F-004` — Per-selection text styling spans *(pending)*
 5. `F-005` — Flow animation Text Explosion parameter + seeded Random *(pending)*
@@ -26,3 +26,15 @@ Every patch script under `patches/<feature-id>/apply.py` uses **semantic pattern
 | `F000_ABOUT_VERSION_ROW` | Any smali calling both methods | `c4yZs8Hyy()Ljava/lang/String;` followed within 400 chars by `s0Vm9dE(ILjava/lang/String;)Ljava/lang/String;` | `grep -rn ' (build ' smali*/` to find the `Lyia4sM` version formatter method, then find its About UI caller. |
 | `F000_GATE_MANAGER` / `F000_GATE_EVALUATE_METHOD` | `com/ryn/keyflaw/firebase/KeyflawGateManager.smali` | Exact signature `.method public static evaluateGate(Landroid/app/Activity;Lcom/ryn/keyflaw/firebase/AppRemoteConfig;Ljava/lang/Runnable;)V` | Unobfuscated class in `com.ryn.keyflaw.firebase`. |
 | `F000_SUITE_SCAN_DIRS` | `com/ryn/keyflaw/effects/loader/SuiteManager.smali` | `const-string v2, "/storage/emulated/0/Android/media/com.ryn.keyflaw"` + `ArrayList;->add` | `grep -rn 'Android/media/com.ryn.keyflaw' smali*/` |
+
+## F-002 Anchors
+
+| Anchor ID | Target | Pattern Used | How to Re-find on KeyFlaw Update |
+| --- | --- | --- | --- |
+| `F002_MARKER_CLASS` | marker data class | Only tiny class with fields (long, String), ctors `(J)V` synthetic and `(JLjava/lang/String;)V` | `grep -rl '<init>(JLjava/lang/String;)V' smali*/` among small files; fields = time + label. Serialized under JSON key `"markers"`. |
+| `F002_BOOKMARK_HELPER` / `F002_CLICK_INTERFACE` / `F002_UNIT_SINGLETON` | `com/ryn/keyflaw/playback/TimelineBookmarkHelper.smali` | unobfuscated path; `.implements` of the `() -> Unit` lambda interface; `sget-object ... return-object v0` Unit | The marker button's click handler. |
+| `F002_CLICKABLE_CALL` | same file, `attachClickable` | `invoke-static/range {v0 .. v5}` of `clickable(modifier,Z,String,Role,onClick,I)` | Compose `clickable` in `attachClickable`. |
+| `F002_COMBINED_CLICKABLE` | `androidx/compose/foundation/*.smali` | static `(Modifier,fn,fn)Modifier` that does `new CombinedClickableElement` with `invoke-direct {v0, p2, p1, v2, v1}` (onClick=p2, onLongClick=p1) | Search `CombinedClickableElement` (unobfuscated name). |
+| `F002_MARKER_CREATE` | toggle lambda | `new marker; time getter; <init>(J)V; list.add` | Marker toggle: finds marker near playhead and removes, else creates. |
+| `F002_SERIALIZER`, `F002_SAVE_MARKERS`, `F002_LOAD_MARKERS`, `F002_JSON_GET_STRING` | project (de)serializer | string literal `"markers"`; JSON put(value,key) and getString(key) defaulting to `""` | grep `"markers"` in smali. |
+| `F002_DRAW_LOOPS` / `F002_DRAW_LOOP_A` / `F002_DRAW_LOOP_B` | timeline marker drawing class | marker time read followed by `long-to-float` and either `const/high16 ... 0x447a0000` (1000.0f, line+triangle loop) or `move/from16` (chip loop); default color = nearest preceding `sget-wide` | Class that reads marker time and draws chips/triangles; theme accent color field. **Weakest anchors** (register-shape dependent). |

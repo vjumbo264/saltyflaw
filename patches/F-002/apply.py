@@ -1,0 +1,318 @@
+#!/usr/bin/env python3
+"""F-002: marker color via long-press on the marker button.
+
+Pattern-based (no line numbers, no hard-coded obfuscated names except the unobfuscated
+anchors listed in patches/ANCHORS.md). Fails loudly with an anchor id when something
+cannot be found. Idempotent: refuses to patch twice.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from pathlib import Path
+
+FID = "F-002"
+MARK = "Lcom/motionsalt/saltyflaw/MarkerColors;"
+LONGCLICK_CLASS = "com/motionsalt/saltyflaw/MarkerLongClick"
+
+
+class AnchorError(RuntimeError):
+    def __init__(self, anchor: str, message: str) -> None:
+        super().__init__(f"[{FID}] Anchor '{anchor}' failed: {message}")
+
+
+def smali_files(work: Path):
+    for d in sorted(work.glob("smali*")):
+        yield from d.rglob("*.smali")
+
+
+def read(p: Path) -> str:
+    return p.read_text(encoding="utf-8")
+
+
+def find_marker_class(work: Path):
+    """Marker model = tiny data class: fields (long time, String label), ctors (J) and (JString)."""
+    hits = []
+    for f in smali_files(work):
+        if f.stat().st_size > 12000:
+            continue
+        t = read(f)
+        if ".method public synthetic constructor <init>(J)V" not in t:
+            continue
+        if ".method public constructor <init>(JLjava/lang/String;)V" not in t:
+            continue
+        fields = re.findall(r"^\.field public final (\w+):(J|Ljava/lang/String;)$", t, re.M)
+        tf = [n for n, ty in fields if ty == "J"]
+        if len(tf) != 1 or len(fields) != 2:
+            continue
+        cls = re.search(r"^\.class .*?(L[\w/$]+;)", t, re.M).group(1)
+        hits.append((cls, tf[0], f))
+    if len(hits) != 1:
+        raise AnchorError("F002_MARKER_CLASS",
+                          f"expected exactly one marker data class (time J + label String), found {len(hits)}")
+    return hits[0]
+
+
+def patch_bookmark_helper(work: Path):
+    f = next((p for p in smali_files(work) if p.name == "TimelineBookmarkHelper.smali"
+              and "playback" in str(p)), None)
+    if f is None:
+        raise AnchorError("F002_BOOKMARK_HELPER", "com/ryn/keyflaw/playback/TimelineBookmarkHelper.smali not found")
+    t = read(f)
+    if "MarkerLongClick" in t:
+        raise AnchorError("F002_ALREADY_PATCHED", "TimelineBookmarkHelper already patched")
+    iface = re.search(r"^\.implements (L[\w/$]+;)$", t, re.M)
+    if not iface:
+        raise AnchorError("F002_CLICK_INTERFACE", "TimelineBookmarkHelper has no .implements (expected the () -> Unit interface)")
+    unit = re.search(r"sget-object v0, (L[\w/$]+;)->(\w+):\1\s+return-object v0\s+\.end method", t)
+    if not unit:
+        raise AnchorError("F002_UNIT_SINGLETON", "could not find the Unit singleton returned by the click lambda")
+    m = re.search(
+        r"invoke-static/range \{v0 \.\. v5\}, (L[\w/$]+;)->(\w+)\((L[\w/$]+;)Z(?:Ljava/lang/String;)(L[\w/$]+;)(L[\w/$]+;)I\)(L[\w/$]+;)\s+move-result-object v0",
+        t)
+    if not m:
+        raise AnchorError("F002_CLICKABLE_CALL",
+                          "attachClickable no longer ends in the clickable(modifier,enabled,label,role,onClick,mask) call")
+    modifier, fn_iface = m.group(3), m.group(5)
+    if fn_iface != iface.group(1) or m.group(6) != modifier:
+        raise AnchorError("F002_CLICKABLE_CALL", "clickable signature types do not match the click interface/modifier")
+    # discover combinedClickable(Modifier, onLongClick, onClick) in the same Compose foundation class
+    comb = find_combined_clickable(work, modifier, fn_iface)
+    new_call = (
+        "sget-object v1, L%s;->INSTANCE:L%s;\n\n"
+        "    invoke-static {v0, v1, v4}, %s->%s(%s%s%s)%s"
+        % (LONGCLICK_CLASS, LONGCLICK_CLASS, comb[0], comb[1], modifier, fn_iface, fn_iface, modifier)
+    )
+    t2 = t.replace(m.group(0), new_call + "\n\n    move-result-object v0", 1)
+    f.write_text(t2, encoding="utf-8")
+    return iface.group(1), unit.group(1), unit.group(2)
+
+
+def find_combined_clickable(work: Path, modifier: str, fn: str):
+    """static (Modifier, onLongClick, onClick) building CombinedClickableElement(onClick, onLongClick, null, true)."""
+    pat = re.compile(
+        r"\.method public static (\w+)\(%s%s%s\)%s\s+\.locals \d+\s+"
+        r"new-instance v0, Landroidx/compose/foundation/CombinedClickableElement;\s+"
+        r"const/4 v1, 0x1\s+const/4 v2, 0x0\s+"
+        r"invoke-direct \{v0, p2, p1, v2, v1\}, Landroidx/compose/foundation/CombinedClickableElement;-><init>\(%s%sL[\w/$]+;Z\)V"
+        % (re.escape(modifier), re.escape(fn), re.escape(fn), re.escape(modifier), re.escape(fn), re.escape(fn)))
+    found = []
+    for f in (work.glob("smali*/androidx/compose/foundation/*.smali")):
+        m = pat.search(read(f))
+        if m:
+            cls = re.search(r"^\.class .*?(L[\w/$]+;)", read(f), re.M).group(1)
+            found.append((cls, m.group(1)))
+    if len(found) != 1:
+        raise AnchorError("F002_COMBINED_CLICKABLE",
+                          f"expected one combinedClickable(modifier,onLongClick,onClick) helper, found {len(found)}")
+    return found[0]
+
+
+def write_longclick_class(work: Path, iface: str, unit_cls: str, unit_field: str) -> None:
+    target = work / "smali_classes2" / "com" / "motionsalt" / "saltyflaw" / "MarkerLongClick.smali"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    c = "L%s;" % LONGCLICK_CLASS
+    target.write_text(f""".class public final {c}
+.super Ljava/lang/Object;
+.source "MarkerLongClick.smali"
+
+.implements {iface}
+
+.field public static final INSTANCE:{c}
+
+.method static constructor <clinit>()V
+    .locals 1
+    new-instance v0, {c}
+    invoke-direct {{v0}}, {c}-><init>()V
+    sput-object v0, {c}->INSTANCE:{c}
+    return-void
+.end method
+
+.method public constructor <init>()V
+    .locals 0
+    invoke-direct {{p0}}, Ljava/lang/Object;-><init>()V
+    return-void
+.end method
+
+.method public final fzZ6OQ2f()Ljava/lang/Object;
+    .locals 1
+    invoke-static {{}}, Lcom/motionsalt/saltyflaw/MarkerColorUi;->onLongPress()V
+    sget-object v0, {unit_cls}->{unit_field}:{unit_cls}
+    return-object v0
+.end method
+""", encoding="utf-8")
+
+
+def iface_method_name(work: Path, iface: str) -> str:
+    # The click lambda's single abstract method is implemented by TimelineBookmarkHelper.
+    name = iface.strip("L;")
+    f = next((p for p in smali_files(work) if str(p).endswith(name + ".smali")), None)
+    if f is None:
+        raise AnchorError("F002_CLICK_INTERFACE", f"interface file for {iface} not found")
+    m = re.search(r"\.method public abstract (\w+)\(\)Ljava/lang/Object;", read(f))
+    if not m:
+        raise AnchorError("F002_CLICK_INTERFACE", f"{iface} has no abstract ()Object method")
+    return m.group(1)
+
+
+def patch_creation_hook(work: Path, marker_cls: str):
+    pat = re.compile(
+        r"new-instance (v\d+), %s\s+invoke-virtual \{v\d+\}, [^\n]+\(\)J\s+move-result-wide (v\d+)\s+"
+        r"invoke-direct \{\1, \2, (v\d+)\}, %s-><init>\(J\)V\s+invoke-virtual \{(v\d+), \1\}, [^\n]+->add\(Ljava/lang/Object;\)Z"
+        % (re.escape(marker_cls), re.escape(marker_cls)))
+    hits = []
+    for f in smali_files(work):
+        t = read(f)
+        if marker_cls in t:
+            for m in pat.finditer(t):
+                hits.append((f, t, m))
+    if len(hits) != 1:
+        raise AnchorError("F002_MARKER_CREATE", f"expected one 'new marker(time) + list.add' site, found {len(hits)}")
+    f, t, m = hits[0]
+    lo, hi = m.group(2), m.group(3)
+    for r in (lo, hi):
+        if int(r[1:]) > 14:
+            raise AnchorError("F002_MARKER_CREATE", "time registers too high for invoke-static")
+    ins = (f"\n\n    invoke-static {{{lo}, {hi}}}, {MARK}->onMarkerCreated(J)V"
+           f"\n\n    invoke-static {{}}, Lcom/motionsalt/saltyflaw/MarkerColorUi;->ensureStore()V")
+    # ensureStore must run BEFORE onMarkerCreated reads the active color
+    ins = (f"\n\n    invoke-static {{}}, Lcom/motionsalt/saltyflaw/MarkerColorUi;->ensureStore()V"
+           f"\n\n    invoke-static {{{lo}, {hi}}}, {MARK}->onMarkerCreated(J)V")
+    f.write_text(t[:m.end()] + ins + t[m.end():], encoding="utf-8")
+    return f.name
+
+
+def patch_serializer(work: Path, marker_cls: str):
+    save_pat = re.compile(
+        r'const-string (v\d+), "markers"\s+new-instance (v\d+), L[\w/$]+;\s+invoke-direct \{\2\}, L[\w/$]+;-><init>\(\)V'
+        r'.*?:cond_\w+\s+invoke-virtual \{(v\d+), \2, \1\}, (L[\w/$]+;)->(\w+)\(Ljava/lang/Object;Ljava/lang/String;\)V',
+        re.S)
+    load_pat = re.compile(
+        r'(const-string (v\d+), "markers"\s+invoke-virtual \{(v\d+), \2\}, (L[\w/$]+;)->(\w+)\(Ljava/lang/String;\)(L[\w/$]+;)\s+move-result-object \2)')
+    hits = []
+    for f in smali_files(work):
+        t = read(f)
+        if '"markers"' in t and marker_cls in t:
+            hits.append((f, t))
+    if len(hits) != 1:
+        raise AnchorError("F002_SERIALIZER", f"expected exactly one project (de)serializer using \"markers\", found {len(hits)}")
+    f, t = hits[0]
+    sm = save_pat.search(t)
+    if not sm:
+        raise AnchorError("F002_SAVE_MARKERS", 'could not find the "markers" array put into the project JSON object')
+    kreg, jobj, put_cls, put_name = sm.group(1), sm.group(3), sm.group(4), sm.group(5)
+    # find the JSON object class's getString(key)->String (returns "" when missing): (String)String, one-arg
+    lm = load_pat.search(t)
+    if not lm:
+        raise AnchorError("F002_LOAD_MARKERS", 'could not find the "markers" array read from the project JSON object')
+    jreg_load = lm.group(3)
+    json_cls = lm.group(4)
+    if json_cls != put_cls:
+        raise AnchorError("F002_JSON_CLASS", "save and load use different JSON classes")
+    get_str = find_get_string(work, json_cls)
+    if int(kreg[1:]) > 14 or int(jobj[1:]) > 14:
+        raise AnchorError("F002_SAVE_MARKERS", "registers too high")
+    # SAVE: after the put of markers, store markerColors string (null removes the key)
+    save_ins = (f'\n\n    const-string {kreg}, "markerColors"\n\n'
+                f'    invoke-static {{}}, {MARK}->serialize()Ljava/lang/String;\n\n'
+                f'    move-result-object v{int(kreg[1:]) + 1}\n\n'
+                f'    invoke-virtual {{{jobj}, v{int(kreg[1:]) + 1}, {kreg}}}, {put_cls}->{put_name}(Ljava/lang/Object;Ljava/lang/String;)V')
+    # the scratch register v(kreg+1) must be free: original sets it right after (const-string "volume"/iget)
+    t = t[:sm.end()] + save_ins + t[sm.end():]
+    lm = load_pat.search(t)  # offsets moved
+    lreg = lm.group(2)
+    load_ins = (f'const-string {lreg}, "markerColors"\n\n'
+                f'    invoke-virtual {{{jreg_load}, {lreg}}}, {json_cls}->{get_str}(Ljava/lang/String;)Ljava/lang/String;\n\n'
+                f'    move-result-object {lreg}\n\n'
+                f'    invoke-static {{{lreg}}}, {MARK}->deserialize(Ljava/lang/String;)V\n\n    ')
+    t = t[:lm.start()] + load_ins + t[lm.start():]
+    f.write_text(t, encoding="utf-8")
+    return f.name
+
+
+def find_get_string(work: Path, json_cls: str) -> str:
+    name = json_cls.strip("L;")
+    f = next((p for p in smali_files(work) if str(p).endswith("/" + name + ".smali") or p.name == name + ".smali"), None)
+    if f is None:
+        raise AnchorError("F002_JSON_CLASS", f"{json_cls} not found")
+    t = read(f)
+    m = re.search(r'\.method public final (\w+)\(Ljava/lang/String;\)Ljava/lang/String;\s+\.locals 1\s+const-string v0, ""\s+'
+                  r'invoke-virtual \{p0, p1, v0\}, L[\w/$]+;->\w+\(Ljava/lang/String;Ljava/lang/String;\)Ljava/lang/String;', t)
+    if not m:
+        raise AnchorError("F002_JSON_GET_STRING", f'{json_cls} has no getString(key) that defaults to ""')
+    return m.group(1)
+
+
+def patch_drawing(work: Path, marker_cls: str, time_field: str):
+    itm = re.escape(f"{marker_cls}->{time_field}:J")
+    iget = r"iget-wide (v\d+), v\d+, " + itm
+    a_pat = re.compile(iget + r"\s+long-to-float v\d+, \1\s+const/high16 v\d+, 0x447a0000")
+    b_pat = re.compile(iget + r"\s+long-to-float v\d+, \1\s+move/from16 ")
+    cands = []
+    for f in smali_files(work):
+        t = read(f)
+        if marker_cls in t and "0x447a0000" in t and a_pat.search(t) and b_pat.search(t):
+            cands.append(f)
+    if len(cands) != 1:
+        raise AnchorError("F002_DRAW_LOOPS", f"expected exactly one timeline class drawing markers (two loops), found {len(cands)}")
+    f = cands[0]
+    t = read(f)
+    sget = re.compile(r"sget-wide (v\d+), (L[\w/$]+;->\w+:J)")
+    out_edits = []
+    for name, pat in (("F002_DRAW_LOOP_A", a_pat), ("F002_DRAW_LOOP_B", b_pat)):
+        ms = list(pat.finditer(t))
+        if len(ms) != 1:
+            raise AnchorError(name, f"expected exactly one marker-time read matching this loop, found {len(ms)}")
+        m = ms[0]
+        before = [s for s in sget.finditer(t, 0, m.start())]
+        if not before:
+            raise AnchorError(name, "no default theme-color sget-wide found before the loop")
+        s = before[-1]
+        colorreg, field = s.group(1), s.group(2)
+        # the color register must be the one used to draw: it is a wide pair vN,vN+1
+        cn = int(colorreg[1:])
+        tn = int(m.group(1)[1:])
+        if cn > 12 or tn > 12:
+            raise AnchorError(name, "registers too high for invoke-static (needs < v16)")
+        end_iget = t.index("\n", m.start())
+        ins = (f"\n\n    sget-wide {colorreg}, {field}\n\n"
+               f"    invoke-static {{v{tn}, v{tn+1}, {colorreg}, v{cn+1}}}, {MARK}->colorFor(JJ)J\n\n"
+               f"    move-result-wide {colorreg}")
+        out_edits.append((end_iget, ins))
+    for pos, ins in sorted(out_edits, reverse=True):
+        t = t[:pos] + ins + t[pos:]
+    f.write_text(t, encoding="utf-8")
+    return f.name
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--work-dir", required=True, type=Path)
+    ap.add_argument("--repo-root", required=True, type=Path)
+    ap.add_argument("--version-name", default="")
+    ap.add_argument("--version-code", default="")
+    a = ap.parse_args()
+    work = a.work_dir
+    marker_cls, time_field, _ = find_marker_class(work)
+    iface, unit_cls, unit_field = patch_bookmark_helper(work)
+    # generated class implements the same () -> Unit interface under its real method name
+    name = iface_method_name(work, iface)
+    write_longclick_class(work, iface, unit_cls, unit_field)
+    if name != "fzZ6OQ2f":
+        p = work / "smali_classes2" / "com" / "motionsalt" / "saltyflaw" / "MarkerLongClick.smali"
+        p.write_text(read(p).replace(".method public final fzZ6OQ2f()", f".method public final {name}()"), encoding="utf-8")
+    created = patch_creation_hook(work, marker_cls)
+    ser = patch_serializer(work, marker_cls)
+    draw = patch_drawing(work, marker_cls, time_field)
+    print(json.dumps({"status": "applied_cleanly",
+                      "notes": f"marker={marker_cls} create@{created} serializer@{ser} draw@{draw}"}))
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except AnchorError as e:
+        print(str(e), file=sys.stderr)
+        sys.exit(2)
