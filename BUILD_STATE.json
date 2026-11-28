@@ -41,7 +41,7 @@
       "id": "F-003",
       "title": "Preview channel view switcher (Normal / Red / Green / Blue / Alpha)",
       "status": "in_progress",
-      "notes": "Session 6: Channel view is an inline section in the Compose Grid & guides popup (header switch + Red/Green/Blue/Alpha rows, own icon, own Compose state), no Android dialog. Offline-verified (patch + apktool build + JVM math tests). Needs emulator screenshot proof before done."
+      "notes": "sf.25 (emu/42 run 12, private ref repo emulator/emu_42-12): Grid popup shows 'Channel view' row; tapping opens a styled Dialog list (Normal/Red/Green/Blue/Alpha, active checked). Pixel probe on an opaque navy Solid (26,26,46): Red->(26,26,26), Blue->(46,46,46), Alpha->(255,255,255), Normal->(26,26,46): matches the CPU math. Green not exercised by the flow (symmetric). OPEN: Alpha view of default project is white EVERYWHERE incl. outside the layer, because the preview clears to an opaque project background; Alpha therefore cannot show real transparency. Needs a decision/fix (e.g. clear alpha=0 while mode==Alpha) and a flow with a Shape layer. Not marked done."
     },
     {
       "id": "F-004",
@@ -67,8 +67,8 @@
     "F-002"
   ],
   "next_steps": [
-    "verify F-003 inline section on emulator (emu/ run) incl. preview grayscale with a Solid layer",
-    "F-002: find real Mark button composable (inzykU/LuhUewcC/WHNQv)",
+    "F-003: make Alpha view show real transparency (clear alpha 0 in Alpha mode), add Green + Shape-layer flow steps, then mark done",
+    "F-002: find real Mark button (inzykU/LuhUewcC/WHNQv); emu flow shows long-press still just creates a marker",
     "F-004",
     "F-005 true radial explosion",
     "F-001"
@@ -113,6 +113,6 @@
       "SIGNING_STORE_PASSWORD"
     ]
   },
-  "last_updated": "2026-11-28T13:23:51Z",
-  "last_session_note": "Session 6: rewrote F-003 UI (inline section + icon); pushed; waiting for build and emulator run."
+  "last_updated": "2026-11-28T14:33:56Z",
+  "last_session_note": "Session 7: found+fixed invisible F-003 dropdown (PopupWindow -> Dialog), verified R/B/Alpha/Normal by pixel+screenshot on emulator (sf.25). Alpha-over-opaque-background issue found, not yet fixed."
 }
