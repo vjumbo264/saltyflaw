@@ -297,3 +297,8 @@ Append-only engineering notebook. Newest entries at the bottom. Never delete old
 ### 2026-11-28T20:58:49Z — Session 12: emulator main-31 (sf.43) shows NEITHER hook (KY6znr, rdC00KvZj) runs
 - Both hooks confirmed present in the sf.43 dex (TextSpanHook.apply at 2 sites in LbnjhuuwC) and the only two Key0d constructors are MT6KOG0 and SZCC6Zxc, yet no 'F004 render call' log and the preview text stays white after yellow on 'World'. So the preview text is not built through Key0d in this flow (or is drawn by another class). t8ti8E is only a 256x256 label texture (not it).
 - Added TEMPORARY recon: patches/F-004/DIAG_ON + SfDiag (logs every method that calls Canvas.drawText*/Layout.draw once, with a stack). Remove DIAG_ON and SfDiag after finding the path.
+
+### 2026-11-28T21:45:00Z — Session 13 (chat sandbox): emulator main-32 (sf.44) DIAG shows only 2 text-drawing methods ran
+- Evidence: logcat main-32 has `DIAG draws-text` only for `t8ti8E.fzZ6OQ2f` and `AFqQh.l5z18uwsb` (UI labels). NO drawTextRun/drawText user (incl. both F-004 hooks) ran during the whole flow, even at text creation. So preview text is NOT drawn via Canvas.drawText*/Layout.draw.
+- Candidates found by smali grep (ref APK 1.6.0, sha256 d02d8f68...b275): Paint.getTextPath in `riQFhdRqp.v1mQyGQ4` (per-glyph loop building Path; class refs DuKQPd/FreRmB 26x), `edPm9s`, `RSQfAT`; Canvas.drawGlyphs in `rz4oKV` (a bridge/synthetic helper), drawTextOnPath/drawPosText in `tAaDT`.
+- Intent: extend DIAG regex to also wrap getTextPath/drawGlyphs/drawPosText methods, rebuild, rerun emulator flow f004, read which one fires with its stack.

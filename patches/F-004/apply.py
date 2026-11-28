@@ -125,13 +125,13 @@ def diag_wrap_drawtext(work: Path, repo_root: Path) -> str:
     meth = re.compile(r"^(\.method [^\n]*? (\w+)\([^\n]*\n)(.*?)^\.end method", re.M | re.S)
     for f in smali_files(work):
         s = read(f)
-        if not re.search(r"Canvas;->drawText|Layout;->draw\(", s):
+        if not re.search(r"Canvas;->drawText|Layout;->draw\(|Paint;->getTextPath|Canvas;->drawGlyphs|Canvas;->drawPosText", s):
             continue
         cls = re.search(r"^\.class [^\n]*? (L[^;]+);", s, re.M).group(1)
         out, last = [], 0
         for m in meth.finditer(s):
             body = m.group(3)
-            if not re.search(r"Canvas;->drawText|Layout;->draw\(", body):
+            if not re.search(r"Canvas;->drawText|Layout;->draw\(|Paint;->getTextPath|Canvas;->drawGlyphs|Canvas;->drawPosText", body):
                 continue
             lm = re.search(r"^ *\.locals (\d+)\n", body, re.M)
             if not lm or int(lm.group(1)) < 1:
