@@ -147,6 +147,35 @@ def patch_layout_wrap(work: Path) -> str:
     return f"{f.name} (StaticLayout factory entry, p0 wrapped)"
 
 
+def patch_paragraph_wrap(work: Path) -> str:
+    """Fourth path: the text paragraph builder (CharSequence at p9) that constructs the layout object with
+    (CharSequence,float,TextPaint,int,TruncateAt,int,boolean,...). The text is wrapped with colour spans right
+    before the layout constructor, so every layout built for a stored text carries the span colours."""
+    pat = re.compile(r"^\.method [^\n(]*\(IILandroid/text/TextUtils\$TruncateAt;IIIIILjava/lang/CharSequence;\)L[\w/$]+;\n(.*?)^\.end method", re.M | re.S)
+    cands = []
+    for f in smali_files(work):
+        s = read(f)
+        if "Landroid/text/TextUtils$TruncateAt;IIIIILjava/lang/CharSequence;" not in s:
+            continue
+        for m in pat.finditer(s):
+            b = m.group(1)
+            if "move-object/from16 v1, p9" in b and "invoke-direct/range {v0 .. v14}" in b and "Ljava/lang/CharSequence;FLandroid/text/TextPaint;" in b:
+                cands.append((f, m))
+    if len(cands) != 1:
+        raise AnchorError("F004_PARAGRAPH_METHOD", f"expected exactly one paragraph layout builder (IILTruncateAt;IIIIILCharSequence;), found {len(cands)}")
+    f, m = cands[0]
+    t = read(f)
+    body = m.group(1)
+    if "TextSpanHook" in body:
+        raise AnchorError("F004_PARAGRAPH_ALREADY_PATCHED", f"{f.name} paragraph builder already patched")
+    anchor = "    move-object/from16 v1, p9\n"
+    pos = m.start(1) + body.index(anchor) + len(anchor)
+    ins = (f"\n    invoke-static {{v1}}, {PKG}/TextSpanHook;->wrap(Ljava/lang/CharSequence;)Ljava/lang/CharSequence;\n\n"
+           f"    move-result-object v1\n")
+    f.write_text(t[:pos] + ins + t[pos:], encoding="utf-8")
+    return f"{f.name} (paragraph builder, v1 wrapped)"
+
+
 def diag_wrap_drawtext(work: Path, repo_root: Path) -> str:
     """TEMPORARY recon: if patches/F-004/DIAG_ON exists, log every method that draws text (once, with a stack)."""
     if not (repo_root / "patches" / "F-004" / "DIAG_ON").exists():
@@ -418,10 +447,11 @@ def main() -> None:
     r = patch_renderer(a.work_dir)
     r2 = patch_renderer_run(a.work_dir)
     r3 = patch_layout_wrap(a.work_dir)
+    r4 = patch_paragraph_wrap(a.work_dir)
     dg = diag_wrap_drawtext(a.work_dir, a.repo_root)
     t = patch_textfieldvalue(a.work_dir)
     c = patch_text_model_copy(a.work_dir)
-    print(json.dumps({"status": "applied_cleanly", "notes": f"renderer@{r} run@{r2} layout@{r3} {dg} tfv@{t} copy@{c}"}))
+    print(json.dumps({"status": "applied_cleanly", "notes": f"renderer@{r} run@{r2} layout@{r3} para@{r4} {dg} tfv@{t} copy@{c}"}))
 
 
 if __name__ == "__main__":
