@@ -1,0 +1,46 @@
+name: Emulator test (private output)
+on:
+  push:
+    branches: ['emu/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  emu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm || echo "NO_KVM" 
+      - name: Download latest universal SaltyFlaw APK from the public release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/apk
+          gh release download --repo "$GITHUB_REPOSITORY" --pattern '*universal*.apk' --dir /tmp/apk || gh release download --repo "$GITHUB_REPOSITORY" --pattern '*.apk' --dir /tmp/apk
+          ls -l /tmp/apk
+      - name: Run emulator flow
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          arch: x86_64
+          target: google_apis
+          profile: pixel_5
+          disable-animations: true
+          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
+          script: bash tests/flows/smoke/run.sh "$(ls /tmp/apk/*.apk | head -1)" /tmp/out/smoke
+      - name: Push output to PRIVATE reference repo
+        if: always()
+        env:
+          T: ${{ secrets.REFERENCE_REPO_TOKEN }}
+        run: |
+          mkdir -p /tmp/out; ls /tmp/apk > /tmp/out/apk_used.txt 2>&1 || true
+          git clone -q "https://x-access-token:${T}@github.com/vjumbo264/saltyflaw-reference.git" /tmp/refrepo
+          D="/tmp/refrepo/emulator/${GITHUB_REF_NAME//\//_}-${GITHUB_RUN_NUMBER}"
+          mkdir -p "$D"; cp -r /tmp/out/. "$D/"
+          cd /tmp/refrepo && git config user.name emu && git config user.email emu@example.invalid
+          git add -A && git commit -qm "emulator ${GITHUB_REF_NAME} run ${GITHUB_RUN_NUMBER}" && git push -q origin HEAD:main
