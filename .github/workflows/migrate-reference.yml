@@ -1,0 +1,23 @@
+name: One-time migrate reference APK to private repo
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Copy original APK to the private reference repo
+        env:
+          SRC_TOKEN: ${{ github.token }}
+          DST_TOKEN: ${{ secrets.REFERENCE_REPO_TOKEN }}
+        run: |
+          mkdir -p /tmp/m
+          GH_TOKEN="$SRC_TOKEN" gh release download reference-keyflaw-original --repo "$GITHUB_REPOSITORY" --pattern keyflaw-original.apk --dir /tmp/m
+          echo "d02d8f686b75210ccdfd4dbfe321b146aaaff1933b357cfcbcd26c30b4b8b275  /tmp/m/keyflaw-original.apk" | sha256sum -c -
+          mv /tmp/m/keyflaw-original.apk /tmp/m/keyflaw-1.6.0.apk
+          GH_TOKEN="$DST_TOKEN" gh release create keyflaw-1.6.0 /tmp/m/keyflaw-1.6.0.apk \
+            --repo vjumbo264/saltyflaw-reference --prerelease \
+            --title "KeyFlaw 1.6.0 (build 42) original" \
+            --notes "Untouched original KeyFlaw APK. SHA-256 d02d8f686b75210ccdfd4dbfe321b146aaaff1933b357cfcbcd26c30b4b8b275. Private: do not publish."
+          GH_TOKEN="$DST_TOKEN" gh release view keyflaw-1.6.0 --repo vjumbo264/saltyflaw-reference --json assets --jq '.assets[].name'
