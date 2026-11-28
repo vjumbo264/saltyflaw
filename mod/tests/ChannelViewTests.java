@@ -58,5 +58,13 @@ public final class ChannelViewTests {
         check("Normal".equals(ChannelViewMath.label(0)) && "Alpha".equals(ChannelViewMath.label(4)), "labels");
         check(ChannelViewMath.FRAGMENT_SHADER.contains("dot(c, uSel)"), "shader uses the tested selector math");
 
+        // Alpha view: the preview clear is transparent; every other mode, and any non-preview thread (export), is unchanged
+        check(ChannelViewMath.clearAlpha(ChannelViewMath.ALPHA, true, 1f) == 0f, "alpha view clears transparent on preview");
+        check(ChannelViewMath.clearAlpha(ChannelViewMath.ALPHA, false, 1f) == 1f, "export clear untouched in alpha view");
+        for (int mode = 0; mode <= 3; mode++) {
+            check(ChannelViewMath.clearAlpha(mode, true, 0.75f) == 0.75f, "clear alpha unchanged for mode " + mode);
+        }
+        check(ChannelViewMath.clearAlpha(99, true, 1f) == 1f, "bad mode behaves like normal");
+
     }
 }

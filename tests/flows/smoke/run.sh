@@ -27,7 +27,7 @@ PY
 adb shell input tap 551 2065; sleep 3; shot 03b_solid_dialog
 tap_text "^(add|create|ok|done|confirm|apply)$"; sleep 3; shot 03c_solid_added
 # F-003: grid popup -> ONE "Channel view" row -> dropdown (Normal/Red/Green/Blue/Alpha)
-px(){ python3 - "$O/$1.png" 300 600 >> "$O/steps.txt" <<'PY'
+px(){ python3 - "$O/$1.png" ${2:-300} ${3:-600} >> "$O/steps.txt" <<'PY'
 import sys,struct,zlib
 # tiny PNG pixel reader (8-bit RGB/RGBA, non-interlaced) so the flow can assert grayscale without Pillow
 d=open(sys.argv[1],'rb').read(); x0,y0=int(sys.argv[2]),int(sys.argv[3]); p=8; idat=b''
@@ -54,8 +54,9 @@ PY
 adb shell input tap 62 1179; sleep 3; shot 04_grid_popup
 tap_text "^Channel view"; sleep 2; shot 04b_dropdown_open
 tap_text "^Red( +✓)?$"; sleep 3; shot 04c_channel_red; px 04c_channel_red
+adb shell input tap 540 600; sleep 2; adb shell input tap 62 1179; sleep 3; tap_text "^Channel view"; sleep 2; tap_text "^Green( +✓)?$"; sleep 3; shot 04c2_channel_green; px 04c2_channel_green
 adb shell input tap 540 600; sleep 2; adb shell input tap 62 1179; sleep 3; tap_text "^Channel view"; sleep 2; tap_text "^Blue( +✓)?$"; sleep 3; shot 04d_channel_blue; px 04d_channel_blue
-adb shell input tap 540 600; sleep 2; adb shell input tap 62 1179; sleep 3; tap_text "^Channel view"; sleep 2; tap_text "^Alpha( +✓)?$"; sleep 3; shot 04e_channel_alpha; px 04e_channel_alpha
+adb shell input tap 540 600; sleep 2; adb shell input tap 62 1179; sleep 3; tap_text "^Channel view"; sleep 2; tap_text "^Alpha( +✓)?$"; sleep 3; shot 04e_channel_alpha; px 04e_channel_alpha; echo "ALPHA-OUTSIDE (expect 0,0,0 = transparent):" >> "$O/steps.txt"; px 04e_channel_alpha 540 260
 adb shell input tap 540 600; sleep 2; adb shell input tap 62 1179; sleep 3; tap_text "^Channel view"; sleep 2; tap_text "^Normal( +✓)?$"; sleep 3; shot 04f_channel_normal; px 04f_channel_normal
 adb shell input tap 540 600; sleep 2; shot 05_after_dismiss
 # F-002: long-press Mark (1.6 s)

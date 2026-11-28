@@ -86,4 +86,13 @@ public final class ChannelViewMath {
         int v = Math.round(o[0] * 255f);
         return 0xFF000000 | (v << 16) | (v << 8) | v;
     }
+
+    /**
+     * Alpha used when the PREVIEW clears the frame. In Alpha view the frame must start fully transparent,
+     * otherwise the opaque project background makes every pixel's alpha 1 and the view is plain white.
+     * Only the preview thread is affected (a running export keeps its normal clear).
+     */
+    public static float clearAlpha(int mode, boolean onPreviewThread, float alpha) {
+        return (clampMode(mode) == ALPHA && onPreviewThread) ? 0f : alpha;
+    }
 }

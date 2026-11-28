@@ -157,3 +157,9 @@ Append-only engineering notebook. Newest entries at the bottom. Never delete old
 - BLOCKER FOUND AND FIXED: the public repo's releases held three copies of the untouched original KeyFlaw APK (`reference-keyflaw-original`, `-selftest`, `-selftest-f002`). Deleted those releases and tags (HTTP 204). The original remains only in private `saltyflaw-reference` release `keyflaw-1.6.0`. Removed the obsolete one-time `migrate-reference.yml`.
 - Remaining public assets: only SaltyFlaw-built APKs (`saltyflaw-*`), which is what the approved mod programme allows.
 - Caveat: GitHub Actions run logs/artifacts from earlier runs stay readable once public; earlier sessions masked secrets, and nothing sensitive was found in the files above.
+
+### 2026-11-28T15:50:00Z — Session 7: Alpha view fix (clear-color hook)
+- Repo is now PUBLIC (Victor's instruction, after audit; see previous entry).
+- Decompiled the original locally (apktool 2.10.0 -r, ~3.5 min incl. download; run detached with `setsid nohup`, a plain background job dies with the tool call).
+- `sDnRi` has 9 `glClearColor` calls. Three pass one register four times (offscreen clears, skipped). Six carry a distinct alpha register: four in `HXXppYb` (frame composition: background clear line ~30218, letterbox clear ~30691, two more branches) and two in `JEsCVXs(IkCmsT;J)` (time-based render). All redirected to `ChannelView.clearColor`; guarded by mode==Alpha AND calling thread == preview thread (recorded in `afterDraw`), so export is untouched.
+- Dry-run on the fresh decompile: applies (6 sites), refuses a second application. JVM tests pass (new clearAlpha cases). NOT yet verified on the emulator: flow now probes Alpha INSIDE the layer (expect 255) and OUTSIDE the picture at (540,260) (expect 0,0,0), and adds a Green step.

@@ -13,6 +13,11 @@ obfuscated identifiers. Fails loudly with an anchor id; refuses to patch twice.
   4. The preview thread class constructor: ChannelRedraw.attach(this) so a channel change wakes the (on-demand)
      preview render loop; without it nothing is redrawn until the next edit and the preview looks unchanged.
 
+  5. Renderer class (the one implementing GLSurfaceView$Renderer): glClearColor(r,g,b,a) calls whose alpha register
+     differs from the red register (the project-background and letterbox clears; offscreen zero-clears pass the
+     same register four times and are left alone) are redirected to ChannelView.clearColor, which uses alpha 0 in
+     Alpha view on the preview thread only. Without it the opaque background made Alpha view solid white.
+
 The export thread calls neither hook, so exported video is never affected.
 """
 from __future__ import annotations
@@ -529,6 +534,37 @@ def gen_redraw(loop_cls: str, lock: str, flag: str) -> str:
 """
 
 
+def patch_clear_alpha(work: Path) -> str:
+    """Redirect the alpha-carrying glClearColor calls of the preview renderer (see module docstring, item 5)."""
+    cands = []
+    for f in smali_files(work):
+        t = read(f)
+        if ".implements Landroid/opengl/GLSurfaceView$Renderer;" in t and "->glClearColor(FFFF)V" in t:
+            cands.append(f)
+    if len(cands) != 1:
+        raise AnchorError("F003_RENDERER_CLASS",
+                          f"expected exactly one class implementing GLSurfaceView$Renderer that calls glClearColor, found {len(cands)}")
+    f = cands[0]
+    t = read(f)
+    if "ChannelView;->clearColor" in t:
+        raise AnchorError("F003_ALREADY_PATCHED", f"{f.name} already patched for clearColor")
+    pat = re.compile(r"invoke-static \{(v\d+|p\d+), (v\d+|p\d+), (v\d+|p\d+), (v\d+|p\d+)\}, Landroid/opengl/GLES20;->glClearColor\(FFFF\)V")
+    n = 0
+
+    def sub(m):
+        nonlocal n
+        if m.group(1) == m.group(4):  # same register for red and alpha: offscreen zero/one clear
+            return m.group(0)
+        n += 1
+        return f"invoke-static {{{m.group(1)}, {m.group(2)}, {m.group(3)}, {m.group(4)}}}, {CV}->clearColor(FFFF)V"
+
+    t2 = pat.sub(sub, t)
+    if n < 1:
+        raise AnchorError("F003_CLEAR_COLOR", f"no glClearColor(r,g,b,a) with a distinct alpha register in {f.name}")
+    f.write_text(t2, encoding="utf-8")
+    return f"{f.name}x{n}"
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--work-dir", required=True, type=Path)
@@ -538,8 +574,9 @@ def main() -> None:
     a = ap.parse_args()
     menu = patch_compose_row(a.work_dir)
     loop = patch_preview(a.work_dir)
+    clear = patch_clear_alpha(a.work_dir)
     print(json.dumps({"status": "applied_cleanly",
-                      "notes": f"menu@{menu} preview-loop@{loop}"}))
+                      "notes": f"menu@{menu} preview-loop@{loop} clear@{clear}"}))
 
 
 if __name__ == "__main__":

@@ -29,6 +29,7 @@ public final class ChannelView {
 
     private static volatile int mode = ChannelViewMath.NORMAL;
     private static volatile Runnable redraw;
+    private static volatile Thread previewThread;
     private static String lastNote = "";
 
     // GL objects belong to one EGL context; they are re-created when the context changes.
@@ -76,10 +77,23 @@ public final class ChannelView {
         mode = ChannelViewMath.NORMAL;
     }
 
+    /**
+     * Replaces the renderer's glClearColor(r,g,b,a) for clears that carry a real alpha (see patches/F-003):
+     * in Alpha view on the preview thread the frame starts transparent so Alpha shows true transparency.
+     */
+    public static void clearColor(float r, float g, float b, float a) {
+        float alpha = a;
+        try {
+            alpha = ChannelViewMath.clearAlpha(mode, Thread.currentThread() == previewThread, a);
+        } catch (Throwable ignored) { }
+        GLES20.glClearColor(r, g, b, alpha);
+    }
+
     // ---------------------------------------------------------------- display pass
 
     /** Called on the preview GL thread after the frame was drawn, before the buffer swap. */
     public static void afterDraw() {
+        previewThread = Thread.currentThread(); // lets clearColor() tell the preview from an export
         final int m = mode;
         if (m == ChannelViewMath.NORMAL || failed) return;
         try {
