@@ -18,6 +18,7 @@ public final class ChannelViewUi {
     public static void showDropdown(Runnable onChosen) {
         try {
             android.app.Activity a = UiHooks.lastActivity();
+            android.util.Log.i("SaltyFlaw", "channel view row tapped, activity=" + (a != null));
             if (a == null) return;
             ChannelDropdown.show(a, UiHooks.lastDownX(), UiHooks.lastDownY(), onChosen);
         } catch (Throwable t) {

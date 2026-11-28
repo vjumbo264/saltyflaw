@@ -101,6 +101,7 @@ public final class ChannelDropdown {
         int y = Math.round(ay) + dp(act, 22); // just below the tapped row
         if (y + total > dm.heightPixels - margin) y = Math.round(ay) - dp(act, 22) - total; // else above it
         y = Math.max(margin, y);
+        Log.i("SaltyFlaw", "channel dropdown opening at " + x + "," + y);
         pw.showAtLocation(act.getWindow().getDecorView(), Gravity.TOP | Gravity.START, x, y);
     }
 }
