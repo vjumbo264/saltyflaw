@@ -46,8 +46,8 @@
     {
       "id": "F-004",
       "title": "Per-selection text styling in the text editor",
-      "status": "pending",
-      "notes": ""
+      "status": "in_progress",
+      "notes": "Recon r1 done (see FINDINGS): model DuKQPd, renderer LbnjhuuwC, editor selection source not yet found. Next: span model + tests in mod/, then hooks."
     },
     {
       "id": "F-005",
@@ -113,5 +113,5 @@
     ]
   },
   "last_updated": "2026-11-28T15:41:28Z",
-  "last_session_note": "Session 8: verified F-002 and F-003 on emulator (emu/44). Starting F-004 recon."
+  "last_session_note": "Session 8: F-004 recon r1 logged; next write span model + tests in mod/."
 }
