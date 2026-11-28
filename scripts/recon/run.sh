@@ -1,8 +1,10 @@
 #!/bin/bash
 A=$1; O=$2
-for k in '"Flow"' 'fontFamily' 'textAnimation' 'animationType' 'letterSpacing' 'outlineWidth' 'strokeWidth' 'text_layer' 'TextLayer' 'textColor' 'typeface' 'Typeface' 'Explosion' 'explode' 'Spannable' 'SpannableString' 'TextField' 'BasicTextField'; do
-  echo "== $k"; grep -rIl --include=*.smali -F -- "$k" "$A"/smali* | sed "s#$A/##" | head -15
-done > "$O/keyword_files.txt"
-grep -rIhn --include=*.smali 'const-string.*"\(Flow\|flow\|Wave\|Typewriter\|Fade\|Slide\|Bounce\)[^"]*"' "$A"/smali* | sort | uniq -c | sort -rn | head -40 > "$O/anim_strings.txt"
-grep -n -i "flow\|animation\|font\|text_" "$A/res/values/strings.xml" | head -80 > "$O/res_strings.txt"
-grep -rIl --include=*.json -i "flow" "$A/assets" 2>/dev/null | head > "$O/asset_json.txt"
+for k in '"Slide Amount"' '"Wave Width"' '"Typewriter"' '"Fade In/Out"' '"Slide In Words"' '"Flower"' '"Slide Spread"' '"Fade Curve"'; do
+  echo "== $k"; grep -rIl --include=*.smali -F -- "$k" "$A"/smali* | sed "s#$A/##"
+done > "$O/anim_files.txt"
+for f in m70xm3EiE eayJpQT; do
+  wc -l "$A/smali/$f.smali" >> "$O/sizes.txt"
+  grep -n -B30 -A60 -F '"Flow"' "$A/smali/$f.smali" | head -400 > "$O/flow_ctx_$f.txt"
+  grep -n '^\.class\|^\.super\|^\.field\|^\.method' "$A/smali/$f.smali" | head -150 > "$O/outline_$f.txt"
+done
