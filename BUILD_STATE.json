@@ -47,7 +47,7 @@
       "id": "F-004",
       "title": "Per-selection text styling in the text editor",
       "status": "in_progress",
-      "notes": "Step 1 done: TextSpans model + JVM tests pass. Next: editor selection hook, serializer key, renderer hook (LbnjhuuwC)."
+      "notes": "Step 1 TextSpans done. UI probed: inline edit bar above keyboard hides Font/Size/colour controls (see FINDINGS). Next: locate bar class, add styling strip bound to selection, serializer key, renderer hook (LbnjhuuwC)."
     },
     {
       "id": "F-005",
@@ -113,5 +113,5 @@
     ]
   },
   "last_updated": "2026-11-28T15:41:28Z",
-  "last_session_note": "Session 8: F-004 TextSpans model+tests pushed; next recon editor selection."
+  "last_session_note": "Session 8: F-004 UI probe done; designing selection styling strip above the edit bar."
 }
