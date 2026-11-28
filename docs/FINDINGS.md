@@ -189,3 +189,9 @@ Append-only engineering notebook. Newest entries at the bottom. Never delete old
 - `mod/tests/TextSpansTests.java` (registered in RunTests): the "Hello World"/"World" example, split, merge, edit before/inside/after, delete overlapping start/end/across two spans, replace, clear, round trip with quotes/backslash, old/bad data. All pass on JDK 17 locally (standalone compile of TextSpans+tests; full RunTests runs in CI with android.jar).
 - Env gotcha: sandbox had only a JRE; `apt-get update` then `apt-get install openjdk-17-jdk-headless` works (archive.ubuntu.com is allowed).
 - Next: find the editor's selection source and the per-layer storage point; then renderer hook in `LbnjhuuwC`.
+
+### 2026-11-28T16:28:45Z — Session 8: F-004 recon round 2 (editor selection)
+- CONFIRMED: `b213KhoV` is Compose `TextFieldValue` (toString constants `TextFieldValue(text='`, `', selection=`, `, composition=`); fields: AnnotatedString `Lg95JO`, selection TextRange packed in long, composition `LanFFpQgu`. Selection therefore lives in whatever composable holds a `b213KhoV` state for the layer text.
+- DEAD END: `cUUiVm66` (18k lines) references TextFieldValue but is a grab-bag (licence/report code, blend-mode names, text:depth/bevel); it is NOT the text property panel and has no `DuKQPd` refs. Do not hook there.
+- DEAD END: UI labels (Font, Letter spacing, ...) are not smali string constants and `-r` decode leaves resources.arsc undecoded; plain grep for those labels finds nothing.
+- Suggested next recon (cheaper than more static grepping): run the editor on the emulator, open a text layer, dump the screen with uiautomator (labels/content-desc), then map labels to Compose callers via the existing `emu/` flow logs; and trace writes to a `DuKQPd` copy (static `fzZ6OQ2f(LDuKQPd;...I)` with the font/colour args) from the property-panel lambdas to find the font and colour setters.
