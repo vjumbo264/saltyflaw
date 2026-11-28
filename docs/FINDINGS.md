@@ -102,3 +102,8 @@ Append-only engineering notebook. Newest entries at the bottom. Never delete old
 - Recon results: text/animation code is heavily obfuscated. `f7rngDW` (project serializer) holds fontFamily/letterSpacing/strokeWidth keys = text layer model serialization. "Flow" string constant only in `m70xm3EiE` and `eayJpQT`. Animation names found: Wave, Bounce, Fade, Typewriter, Slide (+ params like "Slide Amount", "Wave Width"). Spannable/TextField users are many (Compose BasicTextField callers: ipnggp8G, b213KhoV, NHK7R3, cUUiVm66, aJYEH6, a6fxa2OwT).
 - User reports 1.0.9 tested on his phone; conflicts with the 10:46 entry above. Unconfirmed which feature behaviour he saw; asked him for specifics.
 - Next: recon round 3 -> read m70xm3EiE/eayJpQT around "Flow", locate text layer class + renderer; then F-004.
+
+### 2026-11-28T12:40:00Z — F-005 design (session 4)
+- Text animations are PRESETS: `C8eVEIl` clinit builds 18 `Qg2HQxDxJ(id,label,category IN/OUT/LOOP,builder EVUO1)`; builders are `Dmla8(int)` lambdas (packed-switch) producing an AE-style animator spec `jsP2owN` (property set from enum z2LjyzOcW: POSITION/ROTATION/SCALE/OPACITY/...; params keyed by enum zRCXmpJf: FROM_POS_X/Y, FROM_SCALE, FROM_ROTATION, FROM_OPACITY, WIGGLE_*, WIG_*, SEL_*; setter `jsP2owN.KUafst(zRCXmpJf,F)`; timing sweep `C8eVEIl.JRlVn4f(spec,startMs,endMs,isIn)`).
+- Qg2HQxDxJ ctor stores the LABEL (2nd arg) and drops the id (1st) -> presets are identified by label.
+- Implemented as a new preset appended to the list via hook; generated smali `ExplosionBuilder` with try/catch fallback. Unknown until phone test: wiggly selector + sweep interplay, units of FROM_SCALE/ROTATION.

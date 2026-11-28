@@ -52,3 +52,13 @@ Every patch script under `patches/<feature-id>/apply.py` uses **semantic pattern
 ## F-002 additional anchors (reflective glue, checked by verify_reachability)
 - `com.ryn.keyflaw.orientation.OrientationManager.getCurrentActivity()` public static -> live Activity for the picker Dialog (F002_CURRENT_ACTIVITY).
 - `LayerStyleUiHelper.openColorPickerDialog(Context,String,int,ColorPickListener)` private static (F002_PICKER_METHOD); `ColorPickListener.onColorSelected(I)V` (F002_PICKER_LISTENER).
+
+## F-005 (Text Explosion preset)
+- Preset class: the only class containing const-strings `"fade_up"`, `"shimmer"` and `"Typewriter Out"` (currently C8eVEIl).
+- List field: its only `static final java.util.List` field, set by one `sput-object` in `<clinit>` (hook point).
+- Preset ctor `(String,String,Category,Builder)V`, category enum constant `OUT`, base-spec factory `static (Set)->Spec`,
+  sweep helper `static (Spec,J,J,Z)->Spec`, param enum (anchor: `SEL_START`), prop enum (anchor: `POSITION`/`OPACITY`),
+  param setter `(ParamEnum,F)->Spec` in the spec class, wiggly helper `static final (Spec,WigEnum)->Spec` (anchor: `WIGGLY`).
+- Enum keys used by name via `valueOf`: POSITION ROTATION SCALE OPACITY FROM_OPACITY FROM_POS_X FROM_POS_Y
+  FROM_SCALE FROM_ROTATION WIGGLE_POS_X WIGGLE_POS_Y WIGGLE_ROTATION WIG_RATE WIG_CORRELATION.
+- Weak points: the combination of the Wiggly selector with the range sweep (behaviour, not an anchor).

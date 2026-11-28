@@ -52,8 +52,8 @@
     {
       "id": "F-005",
       "title": "Text Explosion parameter on the Flow text animation",
-      "status": "pending",
-      "notes": ""
+      "status": "in_progress",
+      "notes": "Preset-based patch (patches/F-005) added; built in CI, awaiting phone test of look. Recon in private ref repo."
     },
     {
       "id": "F-001",
@@ -115,5 +115,5 @@
     ]
   },
   "last_updated": "2026-11-28T10:21:39Z",
-  "last_session_note": "Public-repo hardening done (reference APK moved to private repo, LICENSE/NOTICE/README, secret scan). Starting F-000B emulator probes to find the real marker/grid buttons."
+  "last_session_note": "F-005 patch written (Text Explosion preset via C8eVEIl list hook). Next: confirm build, then F-004 recon (text editor/spans)."
 }
