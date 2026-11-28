@@ -74,8 +74,14 @@ jobs:
         run: |
           mkdir -p /tmp/jvm-tests
           find mod/src mod/tests mod/test-stubs -name '*.java' > /tmp/sources.txt
-          javac --release 11 -cp "${ANDROID_HOME}/platforms/${ANDROID_PLATFORM}/android.jar" -d /tmp/jvm-tests @/tmp/sources.txt
-          java -cp /tmp/jvm-tests com.motionsalt.saltyflaw.tests.RunTests
+          set +e
+          javac --release 11 -cp "${ANDROID_HOME}/platforms/${ANDROID_PLATFORM}/android.jar" -d /tmp/jvm-tests @/tmp/sources.txt > /tmp/javac.log 2>&1
+          rc=$?
+          if [ $rc -ne 0 ]; then head -c 1500 /tmp/javac.log | tr '\n' '|' | sed 's/^/::error::javac: /'; echo; cat /tmp/javac.log; exit 1; fi
+          java -cp /tmp/jvm-tests com.motionsalt.saltyflaw.tests.RunTests > /tmp/run.log 2>&1
+          rc=$?
+          cat /tmp/run.log
+          if [ $rc -ne 0 ]; then head -c 1500 /tmp/run.log | tr '\n' '|' | sed 's/^/::error::tests: /'; echo; exit 1; fi
 
       - name: Secret scan (public repo)
         run: python3 scripts/secret_scan.py
