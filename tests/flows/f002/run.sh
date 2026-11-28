@@ -34,6 +34,8 @@ adb shell input tap 540 2100; sleep 2; shot 23_picker_done
 # move playhead by tapping the timeline ruler, then add a second marker (should be red)
 adb shell input swipe 900 1420 400 1420 500; sleep 2; shot 23b_playhead_moved
 adb shell input tap 297 1179; sleep 2; shot 24_marker_red
+adb shell input swipe 800 1420 500 1420 500; sleep 2; shot 25_markers_visible
+adb shell input swipe 800 1420 650 1420 500; sleep 2; shot 26_markers_visible2
 adb logcat -d | grep -i "SaltyFlaw" | tail -40 > "$O/sf_log.txt"
 adb logcat -d > "$O/logcat.txt"
 grep -E "FATAL EXCEPTION|AndroidRuntime" "$O/logcat.txt" | head -20 > "$O/crash_lines.txt"
