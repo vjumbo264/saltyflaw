@@ -25,9 +25,16 @@ PY
 }
 
 
-# F-004 step 1 flow: add a Text layer, open the new "Highlight parts" row, paint, pick a colour
+# F-004 flow (v2): normal text selection + EXISTING controls. No Highlight parts window any more.
 adb shell input tap 396 2068; sleep 4; shot 10_text_added
-tap_text "Highlight parts"; sleep 3; shot 11_dialog_open
+tap_text "Edit Text"; sleep 3; shot 11_edit_open
+adb shell input keyevent KEYCODE_MOVE_END; adb shell input keyevent --longpress KEYCODE_DEL; sleep 1
+adb shell input text "Hello%sWorld"; sleep 2; shot 12_typed
+# select the word "World" with a double tap on the right half of the field text
+adb shell input keyevent KEYCODE_MOVE_END
+for i in 1 2 3 4 5; do adb shell input keycombination KEYCODE_SHIFT_LEFT KEYCODE_DPAD_LEFT; done; sleep 1; shot 13_selected
+adb shell input keyevent KEYCODE_BACK; sleep 2; shot 14_after_back
+tap_text "Color|Colour"; sleep 3; shot 15_color_ui
 adb logcat -d > "$O/logcat.txt"
 grep -E "FATAL EXCEPTION|AndroidRuntime|SaltyFlaw" "$O/logcat.txt" | head -80 > "$O/crash_lines.txt"
 adb shell dumpsys package $PKG | grep -E "versionName|versionCode" > "$O/version.txt"

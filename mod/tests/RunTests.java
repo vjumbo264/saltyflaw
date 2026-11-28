@@ -31,6 +31,7 @@ public final class RunTests {
         ChannelViewTests.run();
         TextSpansTests.run();
         TextSelectionTests.run();
+        StyleScopeTests.run();
         System.out.println("All SaltyFlaw JVM unit tests passed.");
     }
 }

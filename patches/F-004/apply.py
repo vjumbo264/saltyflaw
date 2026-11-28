@@ -237,6 +237,80 @@ def patch_text_tab(work: Path) -> str:
     return f"{cf.name} (row after {hcls}->{tname}, row clone {rcls}->{rname}, callback {cbname})"
 
 
+# ---------------------------------------------------------------- (3) selection tracker + (4) style copy hook
+def patch_textfieldvalue(work: Path) -> str:
+    """Anchor: the Compose TextFieldValue class (toString starts with \"TextFieldValue(text='\")."""
+    hits = [f for f in smali_files(work) if "TextFieldValue(text=" in read(f)]
+    hits = [f for f in hits if re.search(r"^\.class [^\n]*L" + re.escape(f.stem) + r";", read(f), re.M)]
+    if len(hits) != 1:
+        raise AnchorError("F004_TEXTFIELDVALUE", f"expected exactly one class with TextFieldValue(text=, found {len(hits)}")
+    f = hits[0]
+    t = read(f)
+    if "SelectionTracker" in t:
+        raise AnchorError("F004_ALREADY_PATCHED", f"{f.name} already patched")
+    cls = f.stem
+    m = re.search(r"(\.method public constructor <init>\(L[\w$/]+;JL[\w$/]+;\)V\n\s*\.locals \d+\n\s*invoke-direct \{p0\}, Ljava/lang/Object;-><init>\(\)V\n)", t)
+    if not m:
+        raise AnchorError("F004_TFV_CTOR", f"primary constructor (AnnotatedString, J, TextRange) not found in {f.name}")
+    ins = f"\n    invoke-static {{p1, p2, p3}}, {PKG}/SelectionTracker;->onValue(Ljava/lang/Object;J)V\n"
+    f.write_text(t[:m.end(1)] + ins + t[m.end(1):], encoding="utf-8")
+    return f"{cls} ctor"
+
+
+def patch_text_model_copy(work: Path) -> str:
+    """Anchor: text model class (toString 'Text(text=', ', fontSize=', ', color=') and its static Kotlin copy
+    method (self, 16 params, int mask -> self type). Fields are found from the mask tests (bit0 text, bit1 size,
+    bit2 colour, bit5 weight, bit9 font family), not from names."""
+    hits = []
+    for f in smali_files(work):
+        t = read(f)
+        if '"Text(text="' in t and '", fontSize="' in t and '", color="' in t:
+            hits.append(f)
+    if len(hits) != 1:
+        raise AnchorError("F004_MODEL_CLASS", f"expected exactly one text model class, found {len(hits)}")
+    f = hits[0]
+    cls = f.stem
+    t = read(f)
+    if "StyleCopyHook" in t:
+        raise AnchorError("F004_ALREADY_PATCHED", f"{f.name} already patched")
+    mm = re.search(r"(\.method public static \w+\(L%s;[^\n]*I\)L%s;\n)(\s*\.locals (\d+)\n)(.*?)(\.end method)" % (cls, cls), t, re.S)
+    if not mm:
+        raise AnchorError("F004_COPY_METHOD", f"static copy method of {cls} not found")
+    body = mm.group(4)
+    fields = {}
+    for bit in (0x1, 0x2, 0x4, 0x20, 0x200):
+        r = re.search(r"and-int/lit(?:8|16) v\d+, v\d+, 0x%x\n\s*(?:\.line \d+\n\s*)?if-eqz v\d+, :\w+\n\s*(?:\.line \d+\n\s*)?(iget(?:-object|-wide)?) v\d+, v0, L%s;->(\w+):([^\n]+)" % (bit, cls), body)
+        if not r:
+            raise AnchorError("F004_COPY_MASK", f"no field load found for mask bit 0x{bit:x} in {cls} copy")
+        fields[bit] = (r.group(1), r.group(2), r.group(3))
+    if fields[0x1][2] != "Ljava/lang/String;" or fields[0x2][2] != "F" or fields[0x4][2] != "J" or fields[0x200][2] != "Ljava/lang/String;":
+        raise AnchorError("F004_COPY_TYPES", f"unexpected field types {fields}")
+    wtype = fields[0x20][2]
+    def loads(regs, base):
+        a, b, c, d, e = regs
+        return (f"    iget-object v{a}, {base}, L{cls};->{fields[0x1][1]}:Ljava/lang/String;\n"
+                f"    iget v{b}, {base}, L{cls};->{fields[0x2][1]}:F\n"
+                f"    iget-wide v{c}, {base}, L{cls};->{fields[0x4][1]}:J\n"
+                f"    iget-object v{d}, {base}, L{cls};->{fields[0x20][1]}:{wtype}\n"
+                f"    iget-object v{e}, {base}, L{cls};->{fields[0x200][1]}:Ljava/lang/String;\n")
+    nloc = int(mm.group(3))
+    old_reg = nloc  # new local, holds the source model
+    start = ("    move-object/from16 v%d, p0\n" % old_reg + loads((0, 1, 2, 4, 5), "p0") +
+             f"    invoke-static/range {{v0 .. v5}}, {PKG}/StyleCopyHook;->begin(Ljava/lang/String;FJLjava/lang/Object;Ljava/lang/String;)V\n\n")
+    # end: right before the final return-object v0
+    rets = list(re.finditer(r"\n(\s*)return-object v0\n", body))
+    if len(rets) != 1:
+        raise AnchorError("F004_COPY_RETURN", f"expected exactly one 'return-object v0' in copy of {cls}, found {len(rets)}")
+    end = ("\n" + loads((1, 2, 3, 5, 6), "v0") +
+           f"    invoke-static/range {{v1 .. v6}}, {PKG}/StyleCopyHook;->end(Ljava/lang/String;FJLjava/lang/Object;Ljava/lang/String;)Z\n"
+           "    move-result v1\n    if-eqz v1, :sf_keep_new\n"
+           f"    return-object v{old_reg}\n    :sf_keep_new\n")
+    nb = body[:rets[0].start()] + end + body[rets[0].start():]
+    newm = mm.group(1) + f"    .locals {nloc + 1}\n\n" + start + nb + mm.group(5)
+    f.write_text(t[:mm.start()] + newm + t[mm.end():], encoding="utf-8")
+    return f"{cls} copy, fields {[v[1] for v in fields.values()]}"
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--work-dir", required=True, type=Path)
@@ -245,8 +319,9 @@ def main() -> None:
     ap.add_argument("--version-code", default="")
     a = ap.parse_args()
     r = patch_renderer(a.work_dir)
-    t = patch_text_tab(a.work_dir)
-    print(json.dumps({"status": "applied_cleanly", "notes": f"renderer@{r} textTab@{t}"}))
+    t = patch_textfieldvalue(a.work_dir)
+    c = patch_text_model_copy(a.work_dir)
+    print(json.dumps({"status": "applied_cleanly", "notes": f"renderer@{r} tfv@{t} copy@{c}"}))
 
 
 if __name__ == "__main__":
