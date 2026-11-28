@@ -114,5 +114,13 @@
     ]
   },
   "last_updated": "2026-11-28T20:33:22Z",
-  "last_session_note": "Session 11: F-004 selection tracking + Fill routing now WORK on emulator (span stored). Preview does not draw the span: TextSpanHook (KY6znr) never runs on the preview path. Next: find the real preview text draw path and invalidation. See FINDINGS 00:50."
+  "last_session_note": "Session 11: F-004 selection tracking + Fill routing now WORK on emulator (span stored). Preview does not draw the span: TextSpanHook (KY6znr) never runs on the preview path. Next: find the real preview text draw path and invalidation. See FINDINGS 00:50.",
+  "backlog": [
+    {
+      "id": "B-LANG",
+      "title": "All SaltyFlaw-added UI text must follow the app/system language (English default)",
+      "status": "pending",
+      "notes": "Reported by Victor on F-002 marker colour picker showing an unknown language. Do at next AI's discretion, not during F-004. See FINDINGS 2026-11-28T01:10Z."
+    }
+  ]
 }
