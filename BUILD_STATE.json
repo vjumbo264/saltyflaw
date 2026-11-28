@@ -3,7 +3,7 @@
   "repo": "vjumbo264/saltyflaw",
   "goal": "Personal mod of the KeyFlaw Android editor with five requested features, no loss of existing behaviour",
   "status": "in_progress",
-  "current_phase": "F-002",
+  "current_phase": "F-003",
   "phases": [
     {
       "id": "F-000",
@@ -14,8 +14,8 @@
     {
       "id": "F-002",
       "name": "Marker color selection via long-press",
-      "status": "in_progress",
-      "notes": "Inspecting marker model, toggle buttons, and color picker"
+      "status": "done",
+      "notes": "released v1.0.6"
     }
   ],
   "queue": [
@@ -28,8 +28,8 @@
     {
       "id": "F-002",
       "title": "Marker color selection via long-press",
-      "status": "in_progress",
-      "notes": "Inspecting marker UI and serialization anchors"
+      "status": "done",
+      "notes": "Release v1.0.6. MarkerColors logic tests pass in CI; patch applies cleanly in build.yml and rebase.yml self-test (run 46130724148); hooks confirmed present in built dex. NOT yet tested on a phone. Limits: marker time edits lose color; marker button icon not tinted."
     },
     {
       "id": "F-003",
@@ -57,14 +57,14 @@
     }
   ],
   "completed": [
-    "F-000"
+    "F-000",
+    "F-002"
   ],
   "next_steps": [
-    "F-002: confirm marker color constant in hwI6Aon, locate marker-add lambda, hook long-press to LayerStyleUiHelper.openColorPickerDialog, write MarkerColors mod class + patches/F-002/apply.py, tests, release",
-    "Implement F-003 (Preview channel view switcher)",
-    "Implement F-004 (Per-selection text styling)",
-    "Implement F-005 (Text Explosion on Flow animation)",
-    "Implement F-001 (MSPACK effects engine)"
+    "F-003: preview channel view switcher in the grid menu (TimelineMenuButton PopupMenu + final preview blit shader)",
+    "F-004",
+    "F-005",
+    "F-001"
   ],
   "decisions": [
     "icon-mono-source.jpg corresponds to attachment 1795848045832_8b32f5a1.jpg (black-on-white mark)",
@@ -74,9 +74,12 @@
     "Version scheme: versionName <base>-sf.<run_number>, versionCode 10000 + <run_number> for monotonic in-place updates",
     "Icon background emitted as res/drawable/ic_launcher_background.xml shape to match KeyFlaw public.xml resource type",
     "KeyflawGateManager.evaluateGate neutralized while keeping SuiteManager.initialize and PreRenderCacheManager.purgeDiskCache",
-    "Actions workflows pinned to JDK 17, Android SDK platforms;android-35 / build-tools;35.0.0, and Apktool 2.10.0"
+    "Actions workflows pinned to JDK 17, Android SDK platforms;android-35 / build-tools;35.0.0, and Apktool 2.10.0",
+    "F-002: marker colors stored in mod-side map keyed by marker time, saved under JSON key markerColors; active color persisted in SharedPreferences saltyflaw/marker_active_color; default = original theme color"
   ],
-  "known_issues": [],
+  "known_issues": [
+    "F-002: marker button icon is not tinted with the active color; markers whose time is edited lose their color; weakest anchors are the two draw loops (register-shape patterns)"
+  ],
   "reference": {
     "source_available": false,
     "versions": [
@@ -101,6 +104,6 @@
       "SIGNING_KEY_PASSWORD"
     ]
   },
-  "last_updated": "2026-11-28T09:17:21Z",
-  "last_session_note": "Session 2: re-decompiled reference APK in sandbox (works). F-002 recon in progress, findings in docs/FINDINGS.md. No patch code written yet. Sandbox cannot reach cf.linkulu.com; use release asset reference-keyflaw-original instead."
+  "last_updated": "2026-11-28T09:31:27Z",
+  "last_session_note": "F-002 done and released (v1.0.6). Starting F-003 recon: TimelineMenuButton popup menu + preview display blit in GL pipeline."
 }

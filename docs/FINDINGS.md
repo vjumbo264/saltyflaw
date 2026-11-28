@@ -51,3 +51,8 @@ Append-only engineering notebook. Newest entries at the bottom. Never delete old
 - Persistence: JSON `V4OqIRqw.KY6znr(Object value,String key)` (null value removes key), `MT6KOG0(String)` returns "" when missing. Save hook in `f7rngDW` after the "markers" put; load hook before `const-string "markerColors"`-less marker read ("markers" at the load site). Value is a string "time:argb;..." under key `markerColors`.
 - Known limits: markers whose time is edited (new wTEky) lose color; stale entries are harmless (overwritten on create). Button tint not done yet.
 - JVM tests: sandbox has no javac binary but `java -m jdk.compiler/com.sun.tools.javac.Main -source 11 -target 11` works.
+
+### 2026-11-28T10:20:00Z — F-002 DONE (release v1.0.6)
+- build.yml run 46130394837 green (JVM tests, patches, build, smoke). Rebase self-test run 46130724148 ALL CLEAN (F-000 + F-002). Dex of v1.0.6 arm64 contains `markerColors`, `MarkerLongClick`, `MarkerColorUi`.
+- Not verified on device (no emulator): long-press gesture via CombinedClickableElement (ripple/indication is lost vs. original clickable), picker callback frequency, button tint.
+- Another AI session pushed to this repo concurrently (zip-layout fix fb36346). Always `git pull --rebase` before push; FINDINGS.md conflicts = keep both entries.
