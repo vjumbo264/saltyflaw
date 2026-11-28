@@ -25,3 +25,5 @@
 - Selection resets to Normal when the preview GL context is created (project open); it is not persisted.
 - Menu uses native checkable PopupMenu items (existing menu style), appended after the existing item.
 - Preview EGL config is RGBA8888 (EGL_ALPHA_SIZE 8), so the alpha channel is real.
+
+- F-002 diagnostics: MarkerColorUi.DEBUG_TOASTS=true in the first fixed release shows "SaltyFlaw: marker long-press" on detection; failures always toast class+message. Remove the debug toast (flag=false) after Victor confirms on phone.

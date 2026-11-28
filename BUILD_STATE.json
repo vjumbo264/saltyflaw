@@ -28,8 +28,8 @@
     {
       "id": "F-002",
       "title": "Marker color selection via long-press",
-      "status": "done",
-      "notes": "Release v1.0.6. MarkerColors logic tests pass in CI; patch applies cleanly in build.yml and rebase.yml self-test (run 46130724148); hooks confirmed present in built dex. NOT yet tested on a phone. Limits: marker time edits lose color; marker button icon not tinted."
+      "status": "in_progress",
+      "notes": "v1.0.6 FAILED on phone (no picker). Root cause: private getEffectiveContext via getMethod + Application-context Dialog (BadTokenException), both swallowed. Fixed in next build (Activity via OrientationManager, UI thread, Toast on failure, debug toast, reachability checks in apply.py). Do NOT mark done until Victor confirms on phone; then set MarkerColorUi.DEBUG_TOASTS=false."
     },
     {
       "id": "F-003",
@@ -61,7 +61,8 @@
     "F-002"
   ],
   "next_steps": [
-    "F-003: preview channel view switcher in the grid menu (TimelineMenuButton PopupMenu + final preview blit shader)",
+    "Verify CI green for F-002 fix + F-003, cut release",
+    "Victor to confirm F-002 on phone (then DEBUG_TOASTS=false)",
     "F-004",
     "F-005",
     "F-001"
@@ -104,6 +105,6 @@
       "SIGNING_KEY_PASSWORD"
     ]
   },
-  "last_updated": "2026-11-28T09:59:36Z",
-  "last_session_note": "F-003 code and patch written and verified locally (JVM tests, patch applies to fresh decompile); pushing to trigger CI."
+  "last_updated": "2026-11-28T10:21:39Z",
+  "last_session_note": "Fixed F-002 long-press picker bug; pushing to trigger CI. F-003 build still needs CI verification; then F-004, F-005, F-001."
 }

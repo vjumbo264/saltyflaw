@@ -18,13 +18,34 @@ public final class MarkerColorUi {
 
     private MarkerColorUi() {}
 
+    /**
+     * Temporary diagnostics (see docs/DECISIONS.md): a Toast when the long-press is detected.
+     * Set to false once Victor confirms the picker opens on his phone.
+     */
+    private static final boolean DEBUG_TOASTS = true;
+
     /** Called from the smali stub when the marker button is long-pressed. */
     public static void onLongPress() {
         try {
-            final Object ctx = effectiveContext();
-            if (ctx == null) return;
-            installStore(ctx);
-            Class<?> ctxClass = Class.forName("android.content.Context");
+            final android.app.Activity act = currentActivity();
+            if (act == null) {
+                android_log("long-press: no current activity");
+                toastAnywhere("SaltyFlaw marker: no active screen found");
+                return;
+            }
+            if (DEBUG_TOASTS) toast(act, "SaltyFlaw: marker long-press");
+            act.runOnUiThread(new Runnable() {
+                @Override public void run() { openPicker(act); }
+            });
+        } catch (Throwable t) {
+            fail(null, t);
+        }
+    }
+
+    private static void openPicker(android.app.Activity act) {
+        try {
+            installStore(act);
+            Class<?> ctxClass = android.content.Context.class;
             Class<?> helper = Class.forName("com.ryn.keyflaw.style.LayerStyleUiHelper");
             Class<?> listener = Class.forName("com.ryn.keyflaw.style.LayerStyleUiHelper$ColorPickListener");
             Method open = helper.getDeclaredMethod("openColorPickerDialog",
@@ -40,10 +61,58 @@ public final class MarkerColorUi {
                         }
                     });
             int cur = MarkerColors.getActiveColor();
-            open.invoke(null, ctx, "Marker color", cur == MarkerColors.NO_COLOR ? PICKER_START : cur, proxy);
+            open.invoke(null, act, "Marker color", cur == MarkerColors.NO_COLOR ? PICKER_START : cur, proxy);
         } catch (Throwable t) {
-            android_log("long-press color picker failed: " + t);
+            fail(act, t);
         }
+    }
+
+    /** Surface a failure on screen (no logcat on a phone): exception class + message. */
+    private static void fail(android.content.Context ctx, Throwable t) {
+        Throwable c = t;
+        if (c instanceof java.lang.reflect.InvocationTargetException && c.getCause() != null) c = c.getCause();
+        String msg = "SaltyFlaw marker picker failed: " + c.getClass().getSimpleName()
+                + (c.getMessage() != null ? " - " + c.getMessage() : "");
+        android_log(msg);
+        if (ctx != null) toast(ctx, msg); else toastAnywhere(msg);
+    }
+
+    private static void toast(final android.content.Context ctx, final String msg) {
+        try {
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable() {
+                @Override public void run() {
+                    try { android.widget.Toast.makeText(ctx, msg, android.widget.Toast.LENGTH_LONG).show(); }
+                    catch (Throwable ignored) { }
+                }
+            });
+        } catch (Throwable ignored) { }
+    }
+
+    private static void toastAnywhere(String msg) {
+        try {
+            Object app = Class.forName("android.app.ActivityThread").getMethod("currentApplication").invoke(null);
+            if (app instanceof android.content.Context) toast((android.content.Context) app, msg);
+        } catch (Throwable ignored) { }
+    }
+
+    /** The live foreground Activity (a Dialog needs one; an Application context throws BadTokenException). */
+    private static android.app.Activity currentActivity() {
+        try {
+            Object a = Class.forName("com.ryn.keyflaw.orientation.OrientationManager")
+                    .getMethod("getCurrentActivity").invoke(null);
+            if (a instanceof android.app.Activity) return (android.app.Activity) a;
+        } catch (Throwable ignored) { }
+        try {
+            Method m = Class.forName("com.ryn.keyflaw.playback.FrameStepManager")
+                    .getDeclaredMethod("getEffectiveContext");
+            m.setAccessible(true);
+            Object c = m.invoke(null);
+            while (c instanceof android.content.ContextWrapper) {
+                if (c instanceof android.app.Activity) return (android.app.Activity) c;
+                c = ((android.content.ContextWrapper) c).getBaseContext();
+            }
+        } catch (Throwable ignored) { }
+        return null;
     }
 
     /** Make sure the stored color is loaded before the first marker is created. */
@@ -58,7 +127,9 @@ public final class MarkerColorUi {
     private static Object effectiveContext() throws Exception {
         try {
             Class<?> c = Class.forName("com.ryn.keyflaw.playback.FrameStepManager");
-            Object ctx = c.getMethod("getEffectiveContext").invoke(null);
+            Method gm = c.getDeclaredMethod("getEffectiveContext");
+            gm.setAccessible(true);
+            Object ctx = gm.invoke(null);
             if (ctx != null) return ctx;
         } catch (Throwable ignored) {
         }

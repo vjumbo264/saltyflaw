@@ -287,6 +287,30 @@ def patch_drawing(work: Path, marker_cls: str, time_field: str):
     return f.name
 
 
+def verify_reachability(work: Path) -> None:
+    """Post-patch checks: the long-press chain is connected end to end, and every class/method the
+    glue reaches by reflection still exists (a rename would otherwise fail silently on a phone)."""
+    helper = next((f for f in smali_files(work) if f.name == "TimelineBookmarkHelper.smali"
+                   and "playback" in str(f)), None)
+    if helper is None or "Lcom/motionsalt/saltyflaw/MarkerLongClick;->INSTANCE" not in read(helper):
+        raise AnchorError("F002_REACHABLE_HOOK", "attachClickable no longer references MarkerLongClick")
+    lc = next((f for f in smali_files(work) if f.name == "MarkerLongClick.smali"), None)
+    if lc is None or "MarkerColorUi;->onLongPress()V" not in read(lc):
+        raise AnchorError("F002_REACHABLE_STUB", "MarkerLongClick does not call MarkerColorUi.onLongPress")
+    checks = [
+        ("F002_PICKER_METHOD", "LayerStyleUiHelper.smali",
+         ".method private static openColorPickerDialog(Landroid/content/Context;Ljava/lang/String;ILcom/ryn/keyflaw/style/LayerStyleUiHelper$ColorPickListener;)V"),
+        ("F002_PICKER_LISTENER", "LayerStyleUiHelper$ColorPickListener.smali",
+         ".method public abstract onColorSelected(I)V"),
+        ("F002_CURRENT_ACTIVITY", "OrientationManager.smali",
+         ".method public static getCurrentActivity()Landroid/app/Activity;"),
+    ]
+    for anchor, fname, needle in checks:
+        f = next((x for x in smali_files(work) if x.name == fname), None)
+        if f is None or needle not in read(f):
+            raise AnchorError(anchor, f"{fname} missing or no longer contains: {needle}")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--work-dir", required=True, type=Path)
@@ -306,6 +330,7 @@ def main() -> None:
     created = patch_creation_hook(work, marker_cls)
     ser = patch_serializer(work, marker_cls)
     draw = patch_drawing(work, marker_cls, time_field)
+    verify_reachability(work)
     print(json.dumps({"status": "applied_cleanly",
                       "notes": f"marker={marker_cls} create@{created} serializer@{ser} draw@{draw}"}))
 

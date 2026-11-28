@@ -48,3 +48,7 @@ Every patch script under `patches/<feature-id>/apply.py` uses **semantic pattern
 | `F003_PREVIEW_LOOP` / `F003_DRAW_CALL` | the preview render-loop class (currently `HuGm2N`) | the only smali file containing both `invoke-virtual ...->onDrawFrame(Ljavax/microedition/khronos/opengles/GL10;)V` and `Landroid/opengl/EGL14;->eglSwapBuffers` | `grep -rl 'onDrawFrame(Ljavax/microedition/khronos/opengles/GL10;)V' smali*/` then keep the file that also swaps buffers. The export thread does NOT call onDrawFrame. |
 | `F003_SWAP_AFTER_DRAW` | same class | `eglSwapBuffers` within 1200 chars after the `onDrawFrame` call | The hook must run before the swap so the grayscale frame is what gets presented. |
 | `F003_SURFACE_CREATED` | same class | exactly one `invoke-virtual ...->onSurfaceCreated(GL10;EGLConfig;)V` | Used to reset the view to Normal when the preview context is created. |
+
+## F-002 additional anchors (reflective glue, checked by verify_reachability)
+- `com.ryn.keyflaw.orientation.OrientationManager.getCurrentActivity()` public static -> live Activity for the picker Dialog (F002_CURRENT_ACTIVITY).
+- `LayerStyleUiHelper.openColorPickerDialog(Context,String,int,ColorPickListener)` private static (F002_PICKER_METHOD); `ColorPickListener.onColorSelected(I)V` (F002_PICKER_LISTENER).
