@@ -67,7 +67,9 @@
     "F-002"
   ],
   "next_steps": [
-    "F-004: hook AFqQh.vrK4gU (Compose paint entry) text arg; StaticLayout/KY6znr/rdC00KvZj hooks proven not on preview path",
+    "F-004: hook glyph-array consumer (qhmdR / dNIjo.v1mQyGQ4) for per-glyph fill colour; check cache invalidation",
+    "F-005: true radial explosion in the same glyph pipeline",
+    "F-001 MSPACK (last)",
     "F-004: verify rdC00KvZj hook on emulator (flow f004); add invalidation if cache stale",
     "F-004: font family, mixed size display, indicator for active highlight, export check",
     "F-005 true radial explosion",
@@ -114,8 +116,8 @@
       "SIGNING_STORE_PASSWORD"
     ]
   },
-  "last_updated": "2026-11-28T23:00:00Z",
-  "last_session_note": "Session 14: reviewed emulator main-36; StaticLayout hook never fires, preview text still white. Logged in FINDINGS. Next: hook AFqQh.vrK4gU / E60e8O.BI40Wi10Y input or find GL bitmap builder.",
+  "last_updated": "2026-11-28T23:50:00Z",
+  "last_session_note": "Session 14: paragraph hook runs only on UI labels. Viewport text = vector glyph pipeline t01.Gy1Mj/riQFhdRqp (see FINDINGS 23:50Z). Next: find consumer of qhmdR/dNIjo and hook fill colour; same spot is the F-005 radial explosion site.",
   "backlog": [
     {
       "id": "B-LANG",
