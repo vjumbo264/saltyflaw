@@ -63,5 +63,25 @@ public final class MarkerColorsTests {
         MarkerColors.setStore(null);
         MarkerColors.clear();
         System.out.println("F-002 MarkerColors tests passed.");
+
+        // F-002B: playhead line + bubble follow the marker under the playhead
+        MarkerColors.clear();
+        MarkerColors.setStore(null);
+        MarkerColors.setActiveColor(GREEN);
+        MarkerColors.onMarkerCreated(1000);
+        MarkerColors.setActiveColor(RED);
+        MarkerColors.onMarkerCreated(2000);
+        final long TOL = 33;
+        check(MarkerColors.playheadColorFor(1000, TOL, DEF) == MarkerColors.toComposeColor(GREEN), "playhead on green marker");
+        check(MarkerColors.playheadColorFor(2020, TOL, DEF) == MarkerColors.toComposeColor(RED), "within one frame of red marker");
+        check(MarkerColors.playheadColorFor(1500, TOL, DEF) == DEF, "between markers -> default");
+        check(MarkerColors.playheadColorFor(2100, TOL, DEF) == DEF, "past tolerance -> default");
+        MarkerColors.onMarkerCreated(2010); // overlapping, RED too; closest wins
+        MarkerColors.setActiveColor(GREEN);
+        MarkerColors.onMarkerCreated(2030);
+        check(MarkerColors.playheadColorFor(2028, TOL, DEF) == MarkerColors.toComposeColor(GREEN), "closest overlapping marker wins");
+        check(MarkerColors.prefersDarkContent(0xFFFFFF00) && !MarkerColors.prefersDarkContent(0xFF0000FF), "content contrast");
+        MarkerColors.clear();
+        check(MarkerColors.playheadColorFor(1000, TOL, DEF) == DEF, "no markers -> default");
     }
 }

@@ -297,3 +297,11 @@ Append-only engineering notebook. Newest entries at the bottom. Never delete old
 ### 2026-11-28T20:58:49Z — Session 12: emulator main-31 (sf.43) shows NEITHER hook (KY6znr, rdC00KvZj) runs
 - Both hooks confirmed present in the sf.43 dex (TextSpanHook.apply at 2 sites in LbnjhuuwC) and the only two Key0d constructors are MT6KOG0 and SZCC6Zxc, yet no 'F004 render call' log and the preview text stays white after yellow on 'World'. So the preview text is not built through Key0d in this flow (or is drawn by another class). t8ti8E is only a 256x256 label texture (not it).
 - Added TEMPORARY recon: patches/F-004/DIAG_ON + SfDiag (logs every method that calls Canvas.drawText*/Layout.draw once, with a stack). Remove DIAG_ON and SfDiag after finding the path.
+
+## 2026-11-28 F-002B recon (playhead line + marker bubble should take the color of the marker under the playhead)
+- Intent: find the draw code for the playhead vertical line and the playhead bubble (bookmark icon + timecode pill) in KeyFlaw 1.6.0 so they can use `MarkerColors.playheadColorFor(...)`.
+- Decompile that worked: `java -jar apktool_2.10.0.jar d -f -r -o kfd kf.apk` (`-r` = skip resources; do NOT use `-s`, it skips smali).
+- Marker class = `LwTEky;` (time field `fzZ6OQ2f:J`, label `v1mQyGQ4`). Ruler marker drawing (already hooked by F-002) = `W0PruL.smali` (DrawScope lambda; theme colors come from `LhwI6Aon;` static J fields, ruler markers use `td5dR1AD`).
+- NOT the playhead (checked): `Y5eal` (slider thumb path), `h5UrmoYi`, `AQkry`, `ynnXcsu` (generic icon library; `Filled.Bookmarks` is only referenced there), `TimelineBookmarkHelper` (button click only).
+- Unconfirmed: the bubble may be a marker "chip" drawn by loop B of `W0PruL` (it reads marker label + time), in which case the bubble color is already covered by F-002 and only the vertical playhead line is missing. Next step: check the `W0PruL` chip loop around lines 1160-1520 for the bubble, then find the line draw by searching DrawScope lambdas that read the current-time state and draw a full-height line (size via `LHlskmlu6O;->l5z18uwsb()J`).
+- Logic half is on branch `wip/f-002b-playhead-color`: `MarkerColors.playheadColorFor`, `MarkerColors.prefersDarkContent`, tests in `MarkerColorsTests` (NOT yet compiled or run: no javac in this session).

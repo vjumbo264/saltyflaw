@@ -81,6 +81,31 @@ public final class MarkerColors {
         return c == NO_COLOR ? defaultComposeColor : toComposeColor(c);
     }
 
+    /**
+     * F-002B hook for the playhead line and the marker bubble: the Compose color of the custom-colored
+     * marker the playhead is on (nearest within {@code toleranceMs}), or {@code defaultComposeColor}
+     * when the playhead is not on a colored marker. Line and bubble must both call this with the
+     * same arguments so they always match.
+     */
+    public static synchronized long playheadColorFor(long playheadMs, long toleranceMs, long defaultComposeColor) {
+        long bestDist = Long.MAX_VALUE;
+        int best = NO_COLOR;
+        for (Map.Entry<Long, Integer> e : COLORS.entrySet()) {
+            long d = Math.abs(e.getKey() - playheadMs);
+            if (d <= toleranceMs && d < bestDist) {
+                bestDist = d;
+                best = e.getValue();
+            }
+        }
+        return best == NO_COLOR ? defaultComposeColor : toComposeColor(best);
+    }
+
+    /** True when dark content (text/icon) is more readable on this ARGB color than white. */
+    public static boolean prefersDarkContent(int argb) {
+        double r = ((argb >> 16) & 0xFF) / 255.0, g = ((argb >> 8) & 0xFF) / 255.0, b = (argb & 0xFF) / 255.0;
+        return (0.2126 * r + 0.7152 * g + 0.0722 * b) > 0.6;
+    }
+
     public static synchronized void clear() {
         COLORS.clear();
     }
