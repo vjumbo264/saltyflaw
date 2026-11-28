@@ -5,21 +5,56 @@
   "status": "in_progress",
   "current_phase": "F-000",
   "phases": [
-    { "id": "F-000", "name": "Foundation, baseline build and branding", "status": "in_progress", "notes": "Repo scaffolded, original APK downloaded" }
+    {
+      "id": "F-000",
+      "name": "Foundation, baseline build and branding",
+      "status": "in_progress",
+      "notes": "Repo scaffolded, original APK downloaded"
+    }
   ],
   "queue": [
-    { "id": "F-000", "title": "Foundation, baseline build and branding", "status": "in_progress", "notes": "Repo initialized with icon sources and placeholder" },
-    { "id": "F-002", "title": "Marker color selection via long-press", "status": "pending", "notes": "" },
-    { "id": "F-003", "title": "Preview channel view switcher (Normal / Red / Green / Blue / Alpha)", "status": "pending", "notes": "" },
-    { "id": "F-004", "title": "Per-selection text styling in the text editor", "status": "pending", "notes": "" },
-    { "id": "F-005", "title": "Text Explosion parameter on the Flow text animation", "status": "pending", "notes": "" },
-    { "id": "F-001", "title": "MSPACK effects engine alongside KFPACK (LAST ITEM)", "status": "pending", "notes": "" }
+    {
+      "id": "F-000",
+      "title": "Foundation, baseline build and branding",
+      "status": "in_progress",
+      "notes": "Repo initialized with icon sources and placeholder"
+    },
+    {
+      "id": "F-002",
+      "title": "Marker color selection via long-press",
+      "status": "pending",
+      "notes": ""
+    },
+    {
+      "id": "F-003",
+      "title": "Preview channel view switcher (Normal / Red / Green / Blue / Alpha)",
+      "status": "pending",
+      "notes": ""
+    },
+    {
+      "id": "F-004",
+      "title": "Per-selection text styling in the text editor",
+      "status": "pending",
+      "notes": ""
+    },
+    {
+      "id": "F-005",
+      "title": "Text Explosion parameter on the Flow text animation",
+      "status": "pending",
+      "notes": ""
+    },
+    {
+      "id": "F-001",
+      "title": "MSPACK effects engine alongside KFPACK (LAST ITEM)",
+      "status": "pending",
+      "notes": ""
+    }
   ],
   "completed": [],
   "next_steps": [
-    "Archive original KeyFlaw APK to pre-release reference-keyflaw-original",
     "Decompile and inspect KeyFlaw APK architecture, license, and integrity checks",
-    "Implement update-proof patch pipeline, branding, and GitHub Actions workflows"
+    "Generate adaptive, monochrome, legacy mipmap, and 512px icons from branding/source/",
+    "Implement update-proof patch pipeline, branding, and GitHub Actions workflows (build.yml, rebase.yml)"
   ],
   "decisions": [
     "icon-mono-source.jpg corresponds to attachment 1795848045832_8b32f5a1.jpg (black-on-white mark)",
@@ -33,7 +68,7 @@
       {
         "version": "pending-inspection",
         "tag": "reference-keyflaw-original",
-        "release_url": "",
+        "release_url": "https://github.com/vjumbo264/saltyflaw/releases/tag/reference-keyflaw-original",
         "sha256": "d02d8f686b75210ccdfd4dbfe321b146aaaff1933b357cfcbcd26c30b4b8b275"
       }
     ],
@@ -42,8 +77,13 @@
   "deployment": {
     "urls": [],
     "release_tag": "",
-    "secrets_expected": ["SIGNING_KEYSTORE_BASE64", "SIGNING_STORE_PASSWORD", "SIGNING_KEY_ALIAS", "SIGNING_KEY_PASSWORD"]
+    "secrets_expected": [
+      "SIGNING_KEYSTORE_BASE64",
+      "SIGNING_STORE_PASSWORD",
+      "SIGNING_KEY_ALIAS",
+      "SIGNING_KEY_PASSWORD"
+    ]
   },
-  "last_updated": "2026-11-28T06:55:00Z",
-  "last_session_note": "Initial repo scaffold, icon sources saved, original KeyFlaw APK downloaded"
+  "last_updated": "2026-11-28T07:30:00Z",
+  "last_session_note": "Verified reference-keyflaw-original release and signing secrets exist; inspecting APK"
 }
