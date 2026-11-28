@@ -43,23 +43,26 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Locate Android SDK
+        run: |
+          SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=${SDK_DIR}" >> "$GITHUB_ENV"
 
-      - name: Cache Android SDK packages and Apktool
+      - name: Cache Apktool
         uses: actions/cache@v4
         with:
-          path: |
-            ${{ env.ANDROID_HOME }}/build-tools/${{ env.BUILD_TOOLS_VERSION }}
-            ${{ env.ANDROID_HOME }}/platforms/${{ env.ANDROID_PLATFORM }}
-            /tmp/apktool
-          key: tools-sdk35-bt35-apktool-${{ env.APKTOOL_VERSION }}
+          path: /tmp/apktool
+          key: apktool-${{ env.APKTOOL_VERSION }}
 
       - name: Install Android SDK components & Apktool
         run: |
+          SDKMANAGER="${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER=$(command -v sdkmanager)
+          fi
           if [ ! -d "${ANDROID_HOME}/build-tools/${BUILD_TOOLS_VERSION}" ] || [ ! -d "${ANDROID_HOME}/platforms/${ANDROID_PLATFORM}" ]; then
-            yes | sdkmanager --licenses >/dev/null || true
-            sdkmanager "build-tools;${BUILD_TOOLS_VERSION}" "platforms;${ANDROID_PLATFORM}"
+            yes | "$SDKMANAGER" --licenses >/dev/null || true
+            "$SDKMANAGER" "build-tools;${BUILD_TOOLS_VERSION}" "platforms;${ANDROID_PLATFORM}"
           fi
           mkdir -p /tmp/apktool
           if [ ! -f "/tmp/apktool/apktool_${APKTOOL_VERSION}.jar" ]; then
