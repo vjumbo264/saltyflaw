@@ -1,0 +1,184 @@
+name: Rebase onto New KeyFlaw APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      apk_url:
+        description: 'Direct URL to the new KeyFlaw APK (HTTP/HTTPS or GitHub Release asset)'
+        required: true
+        type: string
+      new_version_label:
+        description: 'Version label for this KeyFlaw APK (e.g. 1.7.0)'
+        required: true
+        type: string
+      publish_release:
+        description: 'Publish signed APKs as a GitHub Release if all anchors pass'
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  rebase:
+    runs-on: ubuntu-latest
+    env:
+      APKTOOL_VERSION: '2.10.0'
+      BUILD_TOOLS_VERSION: '35.0.0'
+      ANDROID_PLATFORM: 'android-35'
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Cache Android SDK packages and Apktool
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ env.ANDROID_HOME }}/build-tools/${{ env.BUILD_TOOLS_VERSION }}
+            ${{ env.ANDROID_HOME }}/platforms/${{ env.ANDROID_PLATFORM }}
+            /tmp/apktool
+          key: tools-sdk35-bt35-apktool-${{ env.APKTOOL_VERSION }}
+
+      - name: Install Android SDK components & Apktool
+        run: |
+          if [ ! -d "${ANDROID_HOME}/build-tools/${BUILD_TOOLS_VERSION}" ] || [ ! -d "${ANDROID_HOME}/platforms/${ANDROID_PLATFORM}" ]; then
+            yes | sdkmanager --licenses >/dev/null || true
+            sdkmanager "build-tools;${BUILD_TOOLS_VERSION}" "platforms;${ANDROID_PLATFORM}"
+          fi
+          mkdir -p /tmp/apktool
+          if [ ! -f "/tmp/apktool/apktool_${APKTOOL_VERSION}.jar" ]; then
+            curl -fsSL "https://github.com/iBotPeaches/Apktool/releases/download/v${APKTOOL_VERSION}/apktool_${APKTOOL_VERSION}.jar"               -o "/tmp/apktool/apktool_${APKTOOL_VERSION}.jar"
+          fi
+
+      - name: Download new KeyFlaw APK
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          INPUT_URL: ${{ inputs.apk_url }}
+          LABEL: ${{ inputs.new_version_label }}
+        run: |
+          mkdir -p /tmp/ref
+          OUT="/tmp/ref/keyflaw-${LABEL}.apk"
+          if echo "$INPUT_URL" | grep -qE "github\.com/${GITHUB_REPOSITORY}/releases/download/"; then
+            TAG=$(echo "$INPUT_URL" | sed -E 's#.*/releases/download/([^/]+)/.*#\1#')
+            ASSET=$(basename "$INPUT_URL")
+            gh release download "$TAG" --repo "${GITHUB_REPOSITORY}" --pattern "$ASSET" --output "$OUT"
+          else
+            curl -fsSL -A "Mozilla/5.0" "$INPUT_URL" -o "$OUT"
+          fi
+          SHA=$(sha256sum "$OUT" | awk '{print $1}')
+          echo "APK_PATH=${OUT}" >> "$GITHUB_ENV"
+          echo "APK_SHA256=${SHA}" >> "$GITHUB_ENV"
+          echo "Downloaded ${OUT} (sha256=${SHA})"
+
+      - name: Archive new KeyFlaw APK as reference pre-release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          LABEL: ${{ inputs.new_version_label }}
+        run: |
+          REF_TAG="reference-keyflaw-${LABEL}"
+          if ! gh release view "${REF_TAG}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+            gh release create "${REF_TAG}" "${APK_PATH}"               --repo "${GITHUB_REPOSITORY}"               --prerelease               --title "Reference KeyFlaw ${LABEL}"               --notes "Archived KeyFlaw APK for rebase target ${LABEL}. SHA-256: \`${APK_SHA256}\`"
+          else
+            echo "Reference release ${REF_TAG} already exists; keeping existing archive."
+          fi
+
+      - name: Run JVM unit tests for mod/src
+        run: |
+          mkdir -p /tmp/jvm-tests
+          find mod/src mod/tests mod/test-stubs -name '*.java' > /tmp/sources.txt
+          javac --release 11 -d /tmp/jvm-tests @/tmp/sources.txt
+          java -cp /tmp/jvm-tests com.motionsalt.saltyflaw.tests.RunTests
+
+      - name: Decompile new APK with Apktool
+        run: |
+          java -Xmx2500m -jar "/tmp/apktool/apktool_${APKTOOL_VERSION}.jar" d "${APK_PATH}" -o /tmp/work-app -f
+
+      - name: Apply patches & generate REBASE_REPORT
+        env:
+          LABEL: ${{ inputs.new_version_label }}
+        run: |
+          VERSION_CODE=$((20000 + GITHUB_RUN_NUMBER))
+          CLEAN_LABEL=$(echo "${LABEL}" | tr -cd 'A-Za-z0-9._-')
+          VERSION_NAME="${CLEAN_LABEL}-sf.${GITHUB_RUN_NUMBER}"
+          RELEASE_TAG="v1.0.rebase-${CLEAN_LABEL}.${GITHUB_RUN_NUMBER}"
+          echo "VERSION_CODE=${VERSION_CODE}" >> "$GITHUB_ENV"
+          echo "VERSION_NAME=${VERSION_NAME}" >> "$GITHUB_ENV"
+          echo "CLEAN_LABEL=${CLEAN_LABEL}" >> "$GITHUB_ENV"
+          echo "RELEASE_TAG=${RELEASE_TAG}" >> "$GITHUB_ENV"
+
+          python3 scripts/apply_patches.py             --work-dir /tmp/work-app             --repo-root "$PWD"             --version-name "${VERSION_NAME}"             --version-code "${VERSION_CODE}"             --version-label "${LABEL}"             --report-md /tmp/REBASE_REPORT.md             --report-json /tmp/rebase_report.json
+
+          cat /tmp/REBASE_REPORT.md >> "$GITHUB_STEP_SUMMARY"
+          ANY_BROKEN=$(python3 -c 'import json; print("true" if json.load(open("/tmp/rebase_report.json"))["any_broken"] else "false")')
+          echo "ANY_BROKEN=${ANY_BROKEN}" >> "$GITHUB_ENV"
+
+      - name: Commit REBASE_REPORT.md to rebase branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          BRANCH="rebase/${CLEAN_LABEL}"
+          git checkout -B "$BRANCH"
+          cp /tmp/REBASE_REPORT.md docs/REBASE_REPORT.md
+          git add docs/REBASE_REPORT.md
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(rebase): report for KeyFlaw ${CLEAN_LABEL} (run #${GITHUB_RUN_NUMBER})"
+          fi
+          git push origin "$BRANCH" --force
+
+      - name: Upload rebase report artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: rebase-report-${{ inputs.new_version_label }}
+          path: |
+            /tmp/REBASE_REPORT.md
+            /tmp/rebase_report.json
+
+      - name: Fail early if broken anchors detected
+        if: env.ANY_BROKEN == 'true'
+        run: |
+          echo "One or more feature anchors broke on ${CLEAN_LABEL}. Inspect docs/REBASE_REPORT.md in branch rebase/${CLEAN_LABEL} or the Step Summary."
+          exit 1
+
+      - name: Build, split ABIs, zipalign & sign APKs
+        if: env.ANY_BROKEN == 'false'
+        env:
+          SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        run: |
+          echo "${SIGNING_KEYSTORE_BASE64}" | base64 --decode > /tmp/saltyflaw.jks
+          python3 scripts/build_apk.py             --work-dir /tmp/work-app             --repo-root "$PWD"             --out-dir /tmp/out-apks             --apktool-jar "/tmp/apktool/apktool_${APKTOOL_VERSION}.jar"             --android-jar "${ANDROID_HOME}/platforms/${ANDROID_PLATFORM}/android.jar"             --d8-bin "${ANDROID_HOME}/build-tools/${BUILD_TOOLS_VERSION}/d8"             --zipalign-bin "${ANDROID_HOME}/build-tools/${BUILD_TOOLS_VERSION}/zipalign"             --apksigner-bin "${ANDROID_HOME}/build-tools/${BUILD_TOOLS_VERSION}/apksigner"             --version-name "${VERSION_NAME}"             --keystore /tmp/saltyflaw.jks             --store-pass "${SIGNING_STORE_PASSWORD}"             --key-alias "${SIGNING_KEY_ALIAS}"             --key-pass "${SIGNING_KEY_PASSWORD}"
+          rm -f /tmp/saltyflaw.jks
+
+      - name: Run APK smoke verification
+        if: env.ANY_BROKEN == 'false'
+        run: |
+          python3 scripts/smoke_test_apk.py             --apk-dir /tmp/out-apks             --repo-root "$PWD"             --aapt2-bin "${ANDROID_HOME}/build-tools/${BUILD_TOOLS_VERSION}/aapt2"             --apksigner-bin "${ANDROID_HOME}/build-tools/${BUILD_TOOLS_VERSION}/apksigner"             --expected-version-name "${VERSION_NAME}"             --expected-version-code "${VERSION_CODE}"
+
+      - name: Publish rebase GitHub Release
+        if: env.ANY_BROKEN == 'false' && inputs.publish_release == true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ASSETS=(/tmp/out-apks/*.apk)
+          if compgen -G "samples/mspack/*.mspack" > /dev/null; then
+            ASSETS+=(samples/mspack/*.mspack)
+          fi
+          gh release create "${RELEASE_TAG}" "${ASSETS[@]}"             --repo "${GITHUB_REPOSITORY}"             --title "SaltyFlaw Rebase ${CLEAN_LABEL} (${RELEASE_TAG})"             --notes-file /tmp/REBASE_REPORT.md

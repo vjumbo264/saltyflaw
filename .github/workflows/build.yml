@@ -1,0 +1,123 @@
+name: Build & Release SaltyFlaw
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'mod/**'
+      - 'patches/**'
+      - 'scripts/**'
+      - 'branding/**'
+      - 'samples/**'
+      - '.github/workflows/build.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      APKTOOL_VERSION: '2.10.0'
+      BUILD_TOOLS_VERSION: '35.0.0'
+      ANDROID_PLATFORM: 'android-35'
+      REF_TAG: 'reference-keyflaw-original'
+      REF_ASSET: 'keyflaw-original.apk'
+      REF_SHA256: 'd02d8f686b75210ccdfd4dbfe321b146aaaff1933b357cfcbcd26c30b4b8b275'
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Cache Android SDK packages and Apktool
+        id: cache-tools
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ env.ANDROID_HOME }}/build-tools/${{ env.BUILD_TOOLS_VERSION }}
+            ${{ env.ANDROID_HOME }}/platforms/${{ env.ANDROID_PLATFORM }}
+            /tmp/apktool
+          key: tools-sdk35-bt35-apktool-${{ env.APKTOOL_VERSION }}
+
+      - name: Install Android SDK components & Apktool
+        run: |
+          if [ ! -d "${ANDROID_HOME}/build-tools/${BUILD_TOOLS_VERSION}" ] || [ ! -d "${ANDROID_HOME}/platforms/${ANDROID_PLATFORM}" ]; then
+            yes | sdkmanager --licenses >/dev/null || true
+            sdkmanager "build-tools;${BUILD_TOOLS_VERSION}" "platforms;${ANDROID_PLATFORM}"
+          fi
+          mkdir -p /tmp/apktool
+          if [ ! -f "/tmp/apktool/apktool_${APKTOOL_VERSION}.jar" ]; then
+            curl -fsSL "https://github.com/iBotPeaches/Apktool/releases/download/v${APKTOOL_VERSION}/apktool_${APKTOOL_VERSION}.jar"               -o "/tmp/apktool/apktool_${APKTOOL_VERSION}.jar"
+          fi
+
+      - name: Run JVM unit tests for mod/src
+        run: |
+          mkdir -p /tmp/jvm-tests
+          find mod/src mod/tests mod/test-stubs -name '*.java' > /tmp/sources.txt
+          javac --release 11 -d /tmp/jvm-tests @/tmp/sources.txt
+          java -cp /tmp/jvm-tests com.motionsalt.saltyflaw.tests.RunTests
+
+      - name: Download & verify reference KeyFlaw APK
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p /tmp/ref
+          gh release download "${REF_TAG}" --repo "${GITHUB_REPOSITORY}" --pattern "${REF_ASSET}" --dir /tmp/ref
+          echo "${REF_SHA256}  /tmp/ref/${REF_ASSET}" | sha256sum -c -
+
+      - name: Decompile reference APK with Apktool
+        run: |
+          java -Xmx2500m -jar "/tmp/apktool/apktool_${APKTOOL_VERSION}.jar" d "/tmp/ref/${REF_ASSET}" -o /tmp/work-app -f
+
+      - name: Apply SaltyFlaw patches
+        run: |
+          VERSION_CODE=$((10000 + GITHUB_RUN_NUMBER))
+          VERSION_NAME="1.6.0-sf.${GITHUB_RUN_NUMBER}"
+          echo "VERSION_CODE=${VERSION_CODE}" >> "$GITHUB_ENV"
+          echo "VERSION_NAME=${VERSION_NAME}" >> "$GITHUB_ENV"
+          echo "RELEASE_TAG=v1.0.${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
+          python3 scripts/apply_patches.py             --work-dir /tmp/work-app             --repo-root "$PWD"             --version-name "${VERSION_NAME}"             --version-code "${VERSION_CODE}"             --version-label "1.6.0-sf.${GITHUB_RUN_NUMBER}"             --report-md /tmp/REBASE_REPORT.md             --report-json /tmp/rebase_report.json             --fail-on-broken
+          cat /tmp/REBASE_REPORT.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Build, split ABIs, zipalign & sign APKs
+        env:
+          SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        run: |
+          echo "${SIGNING_KEYSTORE_BASE64}" | base64 --decode > /tmp/saltyflaw.jks
+          python3 scripts/build_apk.py             --work-dir /tmp/work-app             --repo-root "$PWD"             --out-dir /tmp/out-apks             --apktool-jar "/tmp/apktool/apktool_${APKTOOL_VERSION}.jar"             --android-jar "${ANDROID_HOME}/platforms/${ANDROID_PLATFORM}/android.jar"             --d8-bin "${ANDROID_HOME}/build-tools/${BUILD_TOOLS_VERSION}/d8"             --zipalign-bin "${ANDROID_HOME}/build-tools/${BUILD_TOOLS_VERSION}/zipalign"             --apksigner-bin "${ANDROID_HOME}/build-tools/${BUILD_TOOLS_VERSION}/apksigner"             --version-name "${VERSION_NAME}"             --keystore /tmp/saltyflaw.jks             --store-pass "${SIGNING_STORE_PASSWORD}"             --key-alias "${SIGNING_KEY_ALIAS}"             --key-pass "${SIGNING_KEY_PASSWORD}"
+          rm -f /tmp/saltyflaw.jks
+
+      - name: Run APK smoke verification
+        run: |
+          python3 scripts/smoke_test_apk.py             --apk-dir /tmp/out-apks             --repo-root "$PWD"             --aapt2-bin "${ANDROID_HOME}/build-tools/${BUILD_TOOLS_VERSION}/aapt2"             --apksigner-bin "${ANDROID_HOME}/build-tools/${BUILD_TOOLS_VERSION}/apksigner"             --expected-version-name "${VERSION_NAME}"             --expected-version-code "${VERSION_CODE}"
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cp /tmp/REBASE_REPORT.md /tmp/release-notes.md
+          echo "" >> /tmp/release-notes.md
+          echo "Recommended download for modern Android phones: \`saltyflaw-v${VERSION_NAME}-arm64-v8a.apk\`." >> /tmp/release-notes.md
+          ASSETS=(/tmp/out-apks/*.apk)
+          if compgen -G "samples/mspack/*.mspack" > /dev/null; then
+            ASSETS+=(samples/mspack/*.mspack)
+          fi
+          gh release create "${RELEASE_TAG}" "${ASSETS[@]}"             --repo "${GITHUB_REPOSITORY}"             --title "SaltyFlaw ${RELEASE_TAG} (v${VERSION_NAME})"             --notes-file /tmp/release-notes.md

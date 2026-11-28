@@ -145,13 +145,13 @@ def main() -> None:
     export_512 = place_centered(color_fg, 512, 0.90, bg_rgba=bg_rgba)
     export_512.save(EXPORT_DIR / "saltyflaw-icon-512.png", "PNG")
 
-    values_dir = RES_DIR / "values"
-    values_dir.mkdir(parents=True, exist_ok=True)
-    (values_dir / "ic_launcher_background.xml").write_text(
+    drawable_dir = RES_DIR / "drawable"
+    drawable_dir.mkdir(parents=True, exist_ok=True)
+    (drawable_dir / "ic_launcher_background.xml").write_text(
         f'<?xml version="1.0" encoding="utf-8"?>\n'
-        f'<resources>\n'
-        f'    <color name="ic_launcher_background">{BG_HEX}</color>\n'
-        f'</resources>\n',
+        f'<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">\n'
+        f'    <solid android:color="{BG_HEX}" />\n'
+        f'</shape>\n',
         encoding="utf-8",
     )
 
@@ -160,7 +160,7 @@ def main() -> None:
     adaptive_xml = (
         '<?xml version="1.0" encoding="utf-8"?>\n'
         '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
-        '    <background android:drawable="@color/ic_launcher_background" />\n'
+        '    <background android:drawable="@drawable/ic_launcher_background" />\n'
         '    <foreground android:drawable="@drawable/ic_launcher_foreground" />\n'
         '    <monochrome android:drawable="@drawable/ic_launcher_monochrome" />\n'
         '</adaptive-icon>\n'

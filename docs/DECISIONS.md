@@ -13,3 +13,8 @@
 - Adaptive foreground/monochrome scale: `0.68` on `108dp` canvas (`59.5%` mark span inside `61.1%` Android adaptive safe zone).
 - Legacy mipmap square scale: `0.86` with `20%` rounded-rect mask; legacy round scale: `0.82` with circular anti-aliased mask.
 - Export icon: `branding/export/saltyflaw-icon-512.png` at `512x512` with `0.90` scale on `#111112`.
+## F-000 Architecture & Pipeline Decisions
+- **Single-place App Name**: `branding/app_name.txt` drives `@string/app_name`, `file_paths.xml`, `SuiteManager` Documents paths, and runtime `SaltyFlawBranding`.
+- **Versioning**: CI builds compute `versionCode = 10000 + run_number` and `versionName = 1.6.0-sf.<run_number>` so every release has a unique tag (`v1.0.<run_number>`) and upgrades cleanly in place over earlier SaltyFlaw installs.
+- **Background Icon Resource Type**: KeyFlaw `public.xml` declares `ic_launcher_background` as `type="drawable"`, so `generate_icons.py` emits a `<shape>` drawable at `patches/F-000/res/drawable/ic_launcher_background.xml` rather than a `<color>` value.
+- **Gate Bypass Scope**: Only `KeyflawGateManager.evaluateGate` is bypassed (marks `sHasPassedInitialGate = true` and runs callback) so startup initialization (`SuiteManager.initialize`, cache purge) still executes.

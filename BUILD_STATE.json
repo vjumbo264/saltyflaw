@@ -52,27 +52,35 @@
   ],
   "completed": [],
   "next_steps": [
-    "Decompile and inspect KeyFlaw APK architecture, license, and integrity checks",
-    "Generate adaptive, monochrome, legacy mipmap, and 512px icons from branding/source/",
-    "Implement update-proof patch pipeline, branding, and GitHub Actions workflows (build.yml, rebase.yml)"
+    "Verify GitHub Actions build.yml and rebase.yml self-test pass for F-000",
+    "Implement F-002 (Marker color selection via long-press)",
+    "Implement F-003 (Preview channel view switcher)",
+    "Implement F-004 (Per-selection text styling)",
+    "Implement F-005 (Text Explosion on Flow animation)",
+    "Implement F-001 (MSPACK effects engine)"
   ],
   "decisions": [
     "icon-mono-source.jpg corresponds to attachment 1795848045832_8b32f5a1.jpg (black-on-white mark)",
     "icon-color-source.jpg corresponds to attachment 1795848053530_06ff7ef5.jpg (pale blue crystal on dark background)",
-    "applicationId set to com.motionsalt.saltyflaw for side-by-side installation with KeyFlaw"
+    "applicationId set to com.motionsalt.saltyflaw for side-by-side installation with KeyFlaw",
+    "Single-place app name configured in branding/app_name.txt (SaltyFlaw)",
+    "Version scheme: versionName <base>-sf.<run_number>, versionCode 10000 + <run_number> for monotonic in-place updates",
+    "Icon background emitted as res/drawable/ic_launcher_background.xml shape to match KeyFlaw public.xml resource type",
+    "KeyflawGateManager.evaluateGate neutralized while keeping SuiteManager.initialize and PreRenderCacheManager.purgeDiskCache",
+    "Actions workflows pinned to JDK 17, Android SDK platforms;android-35 / build-tools;35.0.0, and Apktool 2.10.0"
   ],
   "known_issues": [],
   "reference": {
     "source_available": false,
     "versions": [
       {
-        "version": "pending-inspection",
+        "version": "1.6.0 (build 42)",
         "tag": "reference-keyflaw-original",
         "release_url": "https://github.com/vjumbo264/saltyflaw/releases/tag/reference-keyflaw-original",
         "sha256": "d02d8f686b75210ccdfd4dbfe321b146aaaff1933b357cfcbcd26c30b4b8b275"
       }
     ],
-    "license_summary": "Pending APK inspection"
+    "license_summary": "Bundled assets/depth uses Apache 2.0 (Depth Anything V2) and MIT (MiDaS v2.1); KeyFlaw proprietary bytecode has no bundled OSS license \u2014 keep repository private."
   },
   "deployment": {
     "urls": [],
@@ -84,6 +92,6 @@
       "SIGNING_KEY_PASSWORD"
     ]
   },
-  "last_updated": "2026-11-28T08:05:00Z",
-  "last_session_note": "Generated branding icons (adaptive, monochrome, legacy mipmaps, 512px export) and committed generator script"
+  "last_updated": "2026-11-28T08:15:31Z",
+  "last_session_note": "Completed F-000 patcher, mod branding, docs, and GitHub Actions workflows (build.yml, rebase.yml); pushing for CI build & rebase verification"
 }
