@@ -71,3 +71,13 @@ Every patch script under `patches/<feature-id>/apply.py` uses **semantic pattern
 - Strings "Pinch to zoom" and "Cells" in the localized string table class -> their getter names -> the single class that calls both (F003_POPUP_STRINGS, F003_POPUP_CLASS).
 - The switch-row composable call `(icon,String,String,Z,callback,composer,I)V` directly before the "Cells" getter call, 7 contiguous range registers (F003_SWITCH_ROW_CALL, F003_ROW_ADJACENT, F003_ROW_REGS, F003_ROW_SIG).
 - Kotlin Unit singleton: first `sget-object vN, LX;->f:LX;` self-typed static in the popup class (F003_UNIT). Weakest anchor: adjacency of the row call and the Cells getter.
+
+## F-003 (session 6, inline Channel view section; replaces the AlertDialog chooser)
+| Anchor | Where | Shape | If it breaks |
+|---|---|---|---|
+| `F003_REMEMBER_STATE` | any class | `rememberedValue()`, compare with the Composer.Empty sentinel, `mutableStateOf(Boolean.FALSE)`, `updateRememberedValue()`, cast to MutableState (the compiler's `remember { mutableStateOf(false) }`), restricted to the popup's Composer type | find any `remember { mutableStateOf(..) }` in smali and read the five obfuscated names from it |
+| `F003_GROUP_CALLS` | the popup class | `const` + `Composer->x(I)V` (start replace group) and `Composer->y(Z)V` (end), copied from the popup's own conditional blocks | look at how `if (cond) { ... }` blocks inside the popup open/close groups |
+| `F003_MUTABLESTATE` / `F003_STATE_IFACE` | state interface | interface with `setValue(Object)V` that `.implements` the read-only State interface (`getValue()`) | |
+| `F003_ICON_FACTORY` | class holding icon `"GuideThirds"` | `invoke-static {v, p0}, L<cls>;->m(Ljava/lang/String;L<Function1>;)L<ImageVector>;` | the app builds icons with a name + lambda; any named icon works as the anchor |
+| `F003_ICON_BUILDER` | factory body | first `new-instance` = ImageVector builder | |
+| `F003_ICON_PATH_HELPERS` | one class with both: stroke-path helper `(Builder, Function1)V` (fill null, stroke width 2.0) and circle helper `(PathBuilder, F, F, F)V` (two arcs + `neg-float`) | pick the first class (sorted by name) having both | |

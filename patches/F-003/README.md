@@ -1,12 +1,16 @@
 # F-003: Preview channel view (Normal / Red / Green / Blue / Alpha)
 
-**What it does**: the Compose popup opened by the grid-icon button ("Grid & guides") now has a **Channel view** switch row (before "Cells"). Switching it on opens a chooser dialog: Normal / Red / Green / Blue / Alpha (active one checked); switching off restores Normal.
-Red/Green/Blue show that channel of the preview as a grayscale image; Alpha shows the alpha of
-the composited frame as grayscale. Preview only: nothing in the project changes and export is
-never affected. The choice resets to Normal whenever the preview GL context is created (project open).
+**What it does**: the Compose popup opened by the grid-icon button ("Grid & guides") gets a **Channel view** block
+before its "Cells" row, drawn with the popup's own switch-row composable (no Android dialog): a header switch row with
+an **own icon** (three overlapping circles, same stroke style as the app's icons) whose subtitle shows the active
+mode, and, while it is on, four switch rows **Red / Green / Blue / Alpha channel** that behave like a radio group
+(switching one on selects it, switching the active one off returns to Normal). The block keeps its own Compose state, so
+the rows update immediately. Red/Green/Blue show that channel of the preview as a grayscale image; Alpha shows the alpha
+of the composited frame. Preview only: nothing in the project changes and export is never affected. The choice resets
+to Normal whenever the preview GL context is created (project open).
 
-**Own code**: `mod/src/com/motionsalt/saltyflaw/ChannelViewMath.java` (pure math + shader text,
-JVM-tested) and `ChannelView.java` (menu items + the GL display pass).
+**Own code**: `ChannelViewMath.java` (pure math, row->mode logic and shader text, JVM-tested), `ChannelView.java` (the GL
+display pass) and `ChannelViewUi.java` (logic called by the popup rows).
 
 **How it works**: after the renderer finished a frame and before `eglSwapBuffers`, `ChannelView.afterDraw()`
 copies the window surface (RGBA8888, it has real alpha) into a texture with `glCopyTexSubImage2D` and draws it
@@ -16,7 +20,12 @@ blend/scissor/depth/cull/stencil, color mask, vertex attrib enables) is saved an
 and any failure disables the pass for the rest of the session instead of crashing.
 
 **Hooks (`apply.py`)**
-1. Compose popup class (found via the strings "Pinch to zoom" and "Cells"): one extra switch-row call before the "Cells" row, plus generated smali `ChannelRowClick` (anchors F003_POPUP_*, F003_ROW_*, F003_UNIT). The old android PopupMenu hook was on a different menu and was removed.
+1. Compose popup class (found via the strings "Pinch to zoom" and "Cells"): one call to the generated smali
+   `ChannelSection.render(composer)` before the "Cells" row. Generated smali (all in `com/motionsalt/saltyflaw/`):
+   `ChannelSection` (the block: remember{mutableStateOf}, conditional group, rows through the popup's own row composable),
+   `ChannelRowClick` (switch callback -> `ChannelViewUi.select`, updates the state), `ChannelIcons` (the icon, built with the
+   app's own icon DSL). Anchors: F003_POPUP_*, F003_ROW_*, F003_UNIT, F003_REMEMBER_STATE, F003_GROUP_CALLS,
+   F003_MUTABLESTATE, F003_STATE_IFACE, F003_ICON_FACTORY, F003_ICON_BUILDER, F003_ICON_PATH_HELPERS. The old android PopupMenu hook was on a different menu and was removed.
 2. Preview render loop class (the only class calling `Renderer.onDrawFrame(GL10)` + `EGL14.eglSwapBuffers`):
    `ChannelView.afterDraw()` right after `onDrawFrame`.
 3. Same class: `ChannelView.reset()` right after `onSurfaceCreated(GL10, EGLConfig)`.

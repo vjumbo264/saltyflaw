@@ -110,53 +110,272 @@ def patch_compose_row(work: Path) -> str:
             break
     if not unit:
         raise AnchorError("F003_UNIT", "Kotlin Unit singleton not found in the popup class")
-    title, sub, chk, cbr, flg = (f"v{base + i}" for i in (1, 2, 3, 4, 6))
-    ui = "Lcom/motionsalt/saltyflaw/ChannelViewUi;"
-    row = "Lcom/motionsalt/saltyflaw/ChannelRowClick;"
-    ins = f"""    invoke-static {{}}, {ui}->rowTitle()Ljava/lang/String;
-
-    move-result-object {title}
-
-    invoke-static {{}}, {ui}->rowSubtitle()Ljava/lang/String;
-
-    move-result-object {sub}
-
-    invoke-static {{}}, {ui}->rowChecked()Z
-
-    move-result {chk}
-
-    new-instance {cbr}, {row}
-
-    invoke-direct {{{cbr}}}, {row}-><init>()V
-
-    const/16 {flg}, 0x180
-
-    invoke-static/range {{v{base} .. v{last}}}, {sig}
-
-"""
+    sect = f"Lcom/motionsalt/saltyflaw/ChannelSection;"
+    comp = f"v{base + 5}"
+    ins = f"    invoke-static {{{comp}}}, {sect}->render({sig_comp(sig)})V\n\n"
+    kit = discover_compose_kit(work, sig_comp(sig), f)
+    icon = discover_icon_kit(work)
     t = t[:cm.start()] + ins + t[cm.start():]
     f.write_text(t, encoding="utf-8")
-    smali = f""".class public final {row}
-.super Ljava/lang/Object;
-.implements {cbtype}
+    out = f.parent / "com/motionsalt/saltyflaw"
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "ChannelSection.smali").write_text(gen_section(kit, unit, icon['iv'], sig), encoding="utf-8")
+    (out / "ChannelRowClick.smali").write_text(gen_row_click(kit, cbtype, unit, work), encoding="utf-8")
+    (out / "ChannelIcons.smali").write_text(gen_icons(icon, unit), encoding="utf-8")
+    return f"{f.name} (Channel view section before Cells, composer v{base + 5}, callback {cbtype})"
 
-.method public constructor <init>()V
+
+def sig_comp(sig: str) -> str:
+    m = re.search(r"(L[\w$/]+;)I\)V$", sig)
+    if not m:
+        raise AnchorError("F003_ROW_SIG", f"cannot read composer type from {sig}")
+    return m.group(1)
+
+
+def discover_compose_kit(work: Path, composer: str, popup: Path) -> dict:
+    """Find, by code shape, the Compose runtime calls needed to remember a MutableState and open/close a group.
+
+    Shape (what the compiler emits for remember { mutableStateOf(false) }): rememberedValue(), compare with
+    the Composer.Empty sentinel, mutableStateOf(Boolean.FALSE), updateRememberedValue(), cast to MutableState.
+    """
+    pat = re.compile(
+        r"invoke-virtual \{(v\d+)\}, (?P<C>L[\w$/]+;)->(?P<rem>\w+)\(\)Ljava/lang/Object;\s+move-result-object (?P<r>v\d+)\s+"
+        r"sget-object (?P<e>v\d+), (?P<EC>L[\w$/]+;)->(?P<EF>\w+):(?P<ET>L[\w$/]+;)\s+if-ne (?P=r), (?P=e), :(?P<l>\w+)\s+"
+        r"sget-object (?P<b>v\d+), Ljava/lang/Boolean;->FALSE:Ljava/lang/Boolean;\s+invoke-static \{(?P=b)\}, (?P<SC>L[\w$/]+;)->(?P<SM>\w+)"
+        r"\(Ljava/lang/Object;\)(?P<ST>L[\w$/]+;)\s+move-result-object (?P<s>v\d+)\s+invoke-virtual \{\1, (?P=s)\}, (?P=C)->(?P<upd>\w+)"
+        r"\(Ljava/lang/Object;\)V\s+:(?P=l)\s+check-cast (?P=r), (?P<MS>L[\w$/]+;)")
+    from collections import Counter
+    cnt = Counter()
+    for f in smali_files(work):
+        for m in pat.finditer(read(f)):
+            d = m.groupdict()
+            if d["C"] == composer:
+                cnt[tuple(d[k] for k in ("rem", "EC", "EF", "ET", "SC", "SM", "ST", "upd", "MS"))] += 1
+    if not cnt:
+        raise AnchorError("F003_REMEMBER_STATE", "remember{mutableStateOf} code shape not found")
+    rem, ec, ef, et, sc, sm, st, upd, ms = cnt.most_common(1)[0][0]
+    # group start/end used by the popup's own conditional blocks
+    gs, ge = Counter(), Counter()
+    ptxt = read(popup)
+    cre = re.escape(composer)
+    for m in re.finditer(r"const(?:/16)? v\d+, -?0x[0-9a-f]+\s+invoke-virtual \{v\d+, v\d+\}, %s->(\w+)\(I\)V" % cre, ptxt):
+        gs[m.group(1)] += 1
+    for m in re.finditer(r"invoke-virtual \{v\d+, v\d+\}, %s->(\w+)\(Z\)V" % cre, ptxt):
+        ge[m.group(1)] += 1
+    if not gs or not ge:
+        raise AnchorError("F003_GROUP_CALLS", "replace-group start (I)V / end (Z)V not found on the composer")
+    ms_text = None
+    for f in smali_files(work):
+        if f.name == ms[1:-1] + ".smali":
+            ms_text = read(f)
+    if not ms_text or "setValue(Ljava/lang/Object;)V" not in ms_text:
+        raise AnchorError("F003_MUTABLESTATE", f"{ms} has no setValue(Object)V")
+    sup = re.search(r"\.implements (L[\w$/]+;)", ms_text)
+    if not sup:
+        raise AnchorError("F003_STATE_IFACE", f"{ms} does not implement a State interface")
+    return dict(comp=composer, rem=rem, ec=ec, ef=ef, et=et, sc=sc, sm=sm, st=st, upd=upd, ms=ms, state=sup.group(1),
+                gs=gs.most_common(1)[0][0], ge=ge.most_common(1)[0][0])
+
+
+def discover_icon_kit(work: Path) -> dict:
+    """Icon building blocks of the app's own vector-icon DSL (anchored on the unobfuscated icon name 'GuideThirds')."""
+    fac = None
+    for f in smali_files(work):
+        m = re.search(r'const-string v\d+, "GuideThirds"\s+invoke-static \{v\d+, p0\}, (L[\w$/]+;)->(\w+)\(Ljava/lang/String;(L[\w$/]+;)\)(L[\w$/]+;)', read(f))
+        if m:
+            fac = m.groups()
+            break
+    if not fac:
+        raise AnchorError("F003_ICON_FACTORY", "icon factory (Ljava/lang/String;Function1)ImageVector not found via 'GuideThirds'")
+    fcls, fm, fn, iv = fac
+    ft = read(class_of(work, fcls[1:-1]))
+    mm = re.search(r"\.method public static (?:final )?%s\(Ljava/lang/String;%s\)%s(.*?)\.end method" % (fm, re.escape(fn), re.escape(iv)), ft, re.S)
+    nb = re.search(r"new-instance v\d+, (L[\w$/]+;)", mm.group(1)) if mm else None
+    if not nb:
+        raise AnchorError("F003_ICON_BUILDER", "ImageVector builder type not found in the icon factory")
+    builder = nb.group(1)
+    for f in sorted(smali_files(work), key=lambda x: x.name):
+        t = read(f)
+        for hm in re.finditer(r"\.method public static (?:final )?(\w+)\(%s%s\)V(.*?)\.end method" % (re.escape(builder), re.escape(fn)), t, re.S):
+            b = hm.group(2)
+            if not (re.search(r"const/4 v3, 0x0", b) and re.search(r"const/high16 v6, 0x40000000\s+# 2\.0f", b)):
+                continue
+            pb = re.search(r"new-instance v0, (L[\w$/]+;)\s+invoke-direct \{v0\}", b)
+            if not pb:
+                continue
+            for cm_ in re.finditer(r"\.method public static (?:final )?(\w+)\(%sFFF\)V(.*?)\.end method" % re.escape(pb.group(1)), t, re.S):
+                if len(re.findall(r"FFZZFF\)V", cm_.group(2))) == 2 and "neg-float" in cm_.group(2):
+                    return dict(fcls=fcls, fm=fm, fn=fn, iv=iv, builder=builder, pcls="L" + f.name[:-6] + ";",
+                                stroke=hm.group(1), pb=pb.group(1), circle=cm_.group(1))
+    raise AnchorError("F003_ICON_PATH_HELPERS", "stroke-path helper and circle helper not found in one class")
+
+
+def gen_icons(k: dict, unit) -> str:
+    cls = "Lcom/motionsalt/saltyflaw/ChannelIcons;"
+    return f""".class public final {cls}
+.super Ljava/lang/Object;
+.implements {k['fn']}
+
+# F-003: own 'channel view' icon (three overlapping circles, same stroke style as the app's icons).
+.field private static cache:{k['iv']}
+.field private final mode:I
+
+.method private constructor <init>(I)V
     .locals 0
     invoke-direct {{p0}}, Ljava/lang/Object;-><init>()V
+    iput p1, p0, {cls}->mode:I
     return-void
 .end method
 
-.method public invoke(Ljava/lang/Object;)Ljava/lang/Object;
-    .locals 1
-    invoke-static {{p1}}, {ui}->onRowToggled(Ljava/lang/Object;)V
+.method public static get(){k['iv']}
+    .locals 3
+    sget-object v0, {cls}->cache:{k['iv']}
+    if-nez v0, :done
+    new-instance v1, {cls}
+    const/4 v2, 0x0
+    invoke-direct {{v1, v2}}, {cls}-><init>(I)V
+    const-string v2, "ChannelView"
+    invoke-static {{v2, v1}}, {k['fcls']}->{k['fm']}(Ljava/lang/String;{k['fn']}){k['iv']}
+    move-result-object v0
+    sput-object v0, {cls}->cache:{k['iv']}
+    :done
+    return-object v0
+.end method
+
+.method public final invoke(Ljava/lang/Object;)Ljava/lang/Object;
+    .locals 4
+    iget v0, p0, {cls}->mode:I
+    if-nez v0, :inner
+    check-cast p1, {k['builder']}
+    new-instance v1, {cls}
+    const/4 v2, 0x1
+    invoke-direct {{v1, v2}}, {cls}-><init>(I)V
+    invoke-static {{p1, v1}}, {k['pcls']}->{k['stroke']}({k['builder']}{k['fn']})V
+    goto :ret
+    :inner
+    check-cast p1, {k['pb']}
+    const/high16 v1, 0x41100000    # 9.0f
+    const/high16 v2, 0x41140000    # 9.25f
+    const/high16 v3, 0x40900000    # 4.5f
+    invoke-static {{p1, v1, v2, v3}}, {k['pcls']}->{k['circle']}({k['pb']}FFF)V
+    const/high16 v1, 0x41700000    # 15.0f
+    invoke-static {{p1, v1, v2, v3}}, {k['pcls']}->{k['circle']}({k['pb']}FFF)V
+    const/high16 v1, 0x41400000    # 12.0f
+    const/high16 v2, 0x416c0000    # 14.75f
+    invoke-static {{p1, v1, v2, v3}}, {k['pcls']}->{k['circle']}({k['pb']}FFF)V
+    :ret
     sget-object v0, {unit[0]}->{unit[1]}:{unit[0]}
     return-object v0
 .end method
 """
-    out = f.parent / "com/motionsalt/saltyflaw"
-    out.mkdir(parents=True, exist_ok=True)
-    (out / "ChannelRowClick.smali").write_text(smali, encoding="utf-8")
-    return f"{f.name} (switch row before Cells, regs v{base}..v{last}, callback {cbtype})"
+
+
+def gen_row_click(kit: dict, cbtype: str, unit, work: Path) -> str:
+    cls = "Lcom/motionsalt/saltyflaw/ChannelRowClick;"
+    ui = "Lcom/motionsalt/saltyflaw/ChannelViewUi;"
+    return f""".class public final {cls}
+.super Ljava/lang/Object;
+.implements {cbtype}
+
+.field private final state:{kit['ms']}
+.field private final row:I
+
+.method public constructor <init>({kit['ms']}I)V
+    .locals 0
+    invoke-direct {{p0}}, Ljava/lang/Object;-><init>()V
+    iput-object p1, p0, {cls}->state:{kit['ms']}
+    iput p2, p0, {cls}->row:I
+    return-void
+.end method
+
+.method public invoke(Ljava/lang/Object;)Ljava/lang/Object;
+    .locals 3
+    check-cast p1, Ljava/lang/Boolean;
+    invoke-virtual {{p1}}, Ljava/lang/Boolean;->booleanValue()Z
+    move-result v0
+    iget v1, p0, {cls}->row:I
+    invoke-static {{v1, v0}}, {ui}->select(IZ)I
+    move-result v1
+    invoke-static {{v1}}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
+    move-result-object v1
+    iget-object v2, p0, {cls}->state:{kit['ms']}
+    invoke-interface {{v2, v1}}, {kit['ms']}->setValue(Ljava/lang/Object;)V
+    sget-object v0, {unit[0]}->{unit[1]}:{unit[0]}
+    return-object v0
+.end method
+"""
+
+
+def gen_section(k: dict, unit, iv: str, rowfn: str) -> str:
+    k = dict(k, iv=iv, rowfn=rowfn)
+    sect = "Lcom/motionsalt/saltyflaw/ChannelSection;"
+    ui = "Lcom/motionsalt/saltyflaw/ChannelViewUi;"
+    row = "Lcom/motionsalt/saltyflaw/ChannelRowClick;"
+    icons = "Lcom/motionsalt/saltyflaw/ChannelIcons;"
+    comp = k["comp"]
+
+    def row_code(i: int, title: str, sub: str, checked: str) -> str:
+        return f"""
+    invoke-static {{}}, {icons}->get(){k['iv']}
+    move-result-object v2
+    const-string v3, "{title}"
+    {sub}
+    {checked}
+    new-instance v6, {row}
+    const/4 v7, 0x{i:x}
+    invoke-direct {{v6, v0, v7}}, {row}-><init>({k['ms']}I)V
+    move-object v7, p0
+    const/4 v8, 0x0
+    invoke-static/range {{v2 .. v8}}, {k['rowfn']}
+"""
+    head = row_code(0, "Channel view",
+                    f"invoke-static {{v1}}, {ui}->subtitle(I)Ljava/lang/String;\n    move-result-object v4",
+                    "if-eqz v1, :h_off\n    const/4 v5, 0x1\n    goto :h_go\n    :h_off\n    const/4 v5, 0x0\n    :h_go")
+    subs = ""
+    for i, name in enumerate(["Red channel", "Green channel", "Blue channel", "Alpha channel"], start=1):
+        subs += row_code(i, name, "const/4 v4, 0x0",
+                         f"const/4 v5, 0x0\n    const/4 v9, 0x{i:x}\n    if-ne v1, v9, :c{i}\n    const/4 v5, 0x1\n    :c{i}")
+    return f""".class public final {sect}
+.super Ljava/lang/Object;
+
+# F-003: the "Channel view" block of the Grid & guides popup (header switch row + Red/Green/Blue/Alpha rows).
+.method public static render({comp})V
+    .locals 11
+    invoke-virtual {{p0}}, {comp}->{k['rem']}()Ljava/lang/Object;
+    move-result-object v0
+    sget-object v1, {k['ec']}->{k['ef']}:{k['et']}
+    if-ne v0, v1, :have
+    invoke-static {{}}, Lcom/motionsalt/saltyflaw/ChannelView;->getMode()I
+    move-result v2
+    invoke-static {{v2}}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
+    move-result-object v2
+    invoke-static {{v2}}, {k['sc']}->{k['sm']}(Ljava/lang/Object;){k['st']}
+    move-result-object v0
+    invoke-virtual {{p0, v0}}, {comp}->{k['upd']}(Ljava/lang/Object;)V
+    :have
+    check-cast v0, {k['ms']}
+    invoke-interface {{v0}}, {k['state']}->getValue()Ljava/lang/Object;
+    move-result-object v1
+    check-cast v1, Ljava/lang/Integer;
+    invoke-virtual {{v1}}, Ljava/lang/Integer;->intValue()I
+    move-result v1
+{head}
+    if-eqz v1, :off
+    const v9, 0x5a17c0de
+    invoke-virtual {{p0, v9}}, {comp}->{k['gs']}(I)V
+{subs}
+    const/4 v9, 0x0
+    invoke-virtual {{p0, v9}}, {comp}->{k['ge']}(Z)V
+    goto :done
+    :off
+    const v9, 0x5a17c0df
+    invoke-virtual {{p0, v9}}, {comp}->{k['gs']}(I)V
+    const/4 v9, 0x0
+    invoke-virtual {{p0, v9}}, {comp}->{k['ge']}(Z)V
+    :done
+    return-void
+.end method
+"""
 
 
 def find_preview_loop(work: Path):

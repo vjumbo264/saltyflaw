@@ -41,7 +41,7 @@
       "id": "F-003",
       "title": "Preview channel view switcher (Normal / Red / Green / Blue / Alpha)",
       "status": "in_progress",
-      "notes": "Session 5: hook moved from the wrong android PopupMenu to a real row in the Compose Grid & guides popup (patch_compose_row). Needs emulator screenshot proof before done."
+      "notes": "Session 6: Channel view is an inline section in the Compose Grid & guides popup (header switch + Red/Green/Blue/Alpha rows, own icon, own Compose state), no Android dialog. Offline-verified (patch + apktool build + JVM math tests). Needs emulator screenshot proof before done."
     },
     {
       "id": "F-004",
@@ -67,7 +67,7 @@
     "F-002"
   ],
   "next_steps": [
-    "verify F-003 row on emulator",
+    "verify F-003 inline section on emulator (emu/ run) incl. preview grayscale with a Solid layer",
     "F-002: find real Mark button composable (inzykU/LuhUewcC/WHNQv)",
     "F-004",
     "F-005 true radial explosion",
@@ -113,6 +113,6 @@
       "SIGNING_STORE_PASSWORD"
     ]
   },
-  "last_updated": "2026-11-28T12:48:54.776691Z",
-  "last_session_note": "Session 5: F-003 Compose row patch written+tested offline; next: build, run emulator flow (emu/<n>) and read 04_grid_popup.png; then F-002 real Mark button."
+  "last_updated": "2026-11-28T13:23:51Z",
+  "last_session_note": "Session 6: rewrote F-003 UI (inline section + icon); pushed; waiting for build and emulator run."
 }
