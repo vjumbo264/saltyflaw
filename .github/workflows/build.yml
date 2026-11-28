@@ -77,7 +77,14 @@ jobs:
           set +e
           javac --release 11 -cp "${ANDROID_HOME}/platforms/${ANDROID_PLATFORM}/android.jar" -d /tmp/jvm-tests @/tmp/sources.txt > /tmp/javac.log 2>&1
           rc=$?
-          if [ $rc -ne 0 ]; then head -c 1500 /tmp/javac.log | tr '\n' '|' | sed 's/^/::error::javac: /'; echo; cat /tmp/javac.log; exit 1; fi
+          if [ $rc -ne 0 ]; then
+            cat /tmp/javac.log
+            d=$(mktemp -d); cp /tmp/javac.log $d/javac.log
+            git config user.name ci; git config user.email ci@example.invalid
+            git checkout --orphan ci-log -q; git rm -rf -q . ; cp $d/javac.log . ; git add javac.log
+            git commit -qm "javac log ${GITHUB_SHA}"; git push -q -f origin ci-log
+            exit 1
+          fi
           java -cp /tmp/jvm-tests com.motionsalt.saltyflaw.tests.RunTests > /tmp/run.log 2>&1
           rc=$?
           cat /tmp/run.log
