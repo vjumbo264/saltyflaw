@@ -56,6 +56,15 @@ final class StyleScopeTests {
         TextSpans scaled = StyleCopyHook.scaleSizes(SpanStore.get(m), 0, 10, 40f, 20f);
         check(scaled.styleAt(1).size.floatValue() == 40f, "80 scaled by 0.5 = 40");
         check(scaled.styleAt(7).size.floatValue() == 20f, "40 scaled by 0.5 = 20");
+        // whole text highlighted + spans with sizes: layer changes, spans scale by the same factor
+        String w = "Whole Text";
+        SelectionTracker.onValue(w, range(0, 5));
+        StyleCopyHook.begin(w, 40f, RED, null, "Arial");
+        check(StyleCopyHook.end(w, 80f, RED, null, "Arial"), "part doubled");
+        SelectionTracker.onValue(w, range(0, 10));
+        StyleCopyHook.begin(w, 40f, RED, null, "Arial");
+        check(!StyleCopyHook.end(w, 20f, RED, null, "Arial"), "full highlight size goes to layer");
+        check(SpanStore.get(w).styleAt(1).size.floatValue() == 40f, "span size scaled with the layer");
         // end without begin never throws
         check(!StyleCopyHook.end(t, 1f, RED, null, "x"), "end without begin");
     }

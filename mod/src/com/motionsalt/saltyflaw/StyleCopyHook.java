@@ -25,7 +25,18 @@ public final class StyleCopyHook {
             if (o == null || text == null || !text.equals(o[0])) return false;
             int[] r = SelectionTracker.range(text);
             if (r == null) return false;
-            if (r[0] == 0 && r[1] >= text.length()) return false; // everything highlighted = whole layer
+            if (r[0] == 0 && r[1] >= text.length()) { // everything highlighted = whole layer (spans keep up relatively)
+                float os = ((Float) o[1]).floatValue();
+                if (os > 0f && size != os) {
+                    TextSpans cur = SpanStore.get(text);
+                    TextSpans sc = cur;
+                    for (TextSpans.Span x : cur.list()) {
+                        if (x.size != null) sc = sc.apply(x.start, x.end, new TextSpans.Span(0, 0, null, null, Float.valueOf(x.size.floatValue() * size / os), null));
+                    }
+                    if (sc != cur) SpanStore.put(appContext(), text, sc);
+                }
+                return false;
+            }
             Integer col = null; Float sz = null; Integer wt = null; String fam = null;
             if (((Long) o[2]).longValue() != color) col = Integer.valueOf(toArgb(color));
             if (((Float) o[1]).floatValue() != size) sz = Float.valueOf(size);
