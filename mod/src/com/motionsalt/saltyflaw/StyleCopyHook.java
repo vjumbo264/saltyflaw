@@ -57,7 +57,7 @@ public final class StyleCopyHook {
     }
 
     /** Size control moved while mixed sizes are highlighted: every highlighted char is scaled by the same factor. */
-    static TextSpans scaleSizes(TextSpans spans, int start, int end, float layerSize, float newLayerSize) {
+    public static TextSpans scaleSizes(TextSpans spans, int start, int end, float layerSize, float newLayerSize) {
         if (layerSize <= 0f) return spans;
         float factor = newLayerSize / layerSize;
         int i = start;
