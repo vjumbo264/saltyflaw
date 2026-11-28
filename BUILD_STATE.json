@@ -47,7 +47,7 @@
       "id": "F-004",
       "title": "Per-selection text styling in the text editor",
       "status": "in_progress",
-      "notes": "Selection tracker (survives editor close) + Fill routing verified on emulator main-30 (span stored). Renderer hook (KY6znr) is not on the preview path, so nothing is drawn yet. See FINDINGS 2026-11-28T00:50Z."
+      "notes": "Selection tracker (survives editor close) + Fill routing verified on emulator main-30 (span stored). Renderer hook (KY6znr) is not on the preview path, so nothing is drawn yet. See FINDINGS 2026-11-28T00:50Z. SCOPE (Victor): full styling - font family, colour, size, weight - in editor, preview and export; only colour is stored so far, nothing renders yet."
     },
     {
       "id": "F-005",
@@ -68,6 +68,7 @@
   ],
   "next_steps": [
     "F-004: hook glyph-array consumer (qhmdR / dNIjo.v1mQyGQ4) for per-glyph fill colour; check cache invalidation",
+    "F-004: after colour renders, route font/size/weight controls to selection and render per-range metrics; persist spans in project file",
     "F-005: true radial explosion in the same glyph pipeline",
     "F-001 MSPACK (last)",
     "F-004: verify rdC00KvZj hook on emulator (flow f004); add invalidation if cache stale",
