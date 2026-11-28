@@ -1,7 +1,6 @@
 # F-003: Preview channel view (Normal / Red / Green / Blue / Alpha)
 
-**What it does**: the popup opened by the grid-icon button now also lists
-`Channel view: Normal / Red / Green / Blue / Alpha` (radio-style, the active one is checked).
+**What it does**: the Compose popup opened by the grid-icon button ("Grid & guides") now has a **Channel view** switch row (before "Cells"). Switching it on opens a chooser dialog: Normal / Red / Green / Blue / Alpha (active one checked); switching off restores Normal.
 Red/Green/Blue show that channel of the preview as a grayscale image; Alpha shows the alpha of
 the composited frame as grayscale. Preview only: nothing in the project changes and export is
 never affected. The choice resets to Normal whenever the preview GL context is created (project open).
@@ -17,7 +16,7 @@ blend/scissor/depth/cull/stencil, color mask, vertex attrib enables) is saved an
 and any failure disables the pass for the rest of the session instead of crashing.
 
 **Hooks (`apply.py`)**
-1. `TimelineMenuButton.run()`: `ChannelView.addMenuItems(popup)` right before `PopupMenu.show()`.
+1. Compose popup class (found via the strings "Pinch to zoom" and "Cells"): one extra switch-row call before the "Cells" row, plus generated smali `ChannelRowClick` (anchors F003_POPUP_*, F003_ROW_*, F003_UNIT). The old android PopupMenu hook was on a different menu and was removed.
 2. Preview render loop class (the only class calling `Renderer.onDrawFrame(GL10)` + `EGL14.eglSwapBuffers`):
    `ChannelView.afterDraw()` right after `onDrawFrame`.
 3. Same class: `ChannelView.reset()` right after `onSurfaceCreated(GL10, EGLConfig)`.

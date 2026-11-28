@@ -41,7 +41,7 @@
       "id": "F-003",
       "title": "Preview channel view switcher (Normal / Red / Green / Blue / Alpha)",
       "status": "in_progress",
-      "notes": "v1.0.9 built, but Victor sees no change on phone (menu hook may be on a different button). Not verified. See FINDINGS."
+      "notes": "Session 5: hook moved from the wrong android PopupMenu to a real row in the Compose Grid & guides popup (patch_compose_row). Needs emulator screenshot proof before done."
     },
     {
       "id": "F-004",
@@ -67,11 +67,10 @@
     "F-002"
   ],
   "next_steps": [
-    "F-000B probes (APK ABIs, /dev/kvm)",
-    "emulator flows -> identify real marker + grid buttons",
-    "re-fix F-002/F-003 with screenshot evidence",
+    "verify F-003 row on emulator",
+    "F-002: find real Mark button composable (inzykU/LuhUewcC/WHNQv)",
     "F-004",
-    "F-005",
+    "F-005 true radial explosion",
     "F-001"
   ],
   "decisions": [
@@ -114,6 +113,6 @@
       "SIGNING_STORE_PASSWORD"
     ]
   },
-  "last_updated": "2026-11-28T10:21:39Z",
-  "last_session_note": "F-005 patch written (Text Explosion preset via C8eVEIl list hook). Next: confirm build, then F-004 recon (text editor/spans)."
+  "last_updated": "2026-11-28T12:48:54.776691Z",
+  "last_session_note": "Session 5: F-003 Compose row patch written+tested offline; next: build, run emulator flow (emu/<n>) and read 04_grid_popup.png; then F-002 real Mark button."
 }

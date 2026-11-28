@@ -66,3 +66,8 @@ Every patch script under `patches/<feature-id>/apply.py` uses **semantic pattern
 ## F-UI
 - Manifest launcher activity (MAIN/LAUNCHER) smali + its `.super`; `Activity.dispatchTouchEvent` (framework).
 - Runtime (UiHooks): Compose accessibility content-descriptions "Mark" and "Grid & guides..." (prefix), text "Pinch to zoom" (popup visible).
+
+## F-003 (session 5, Compose row)
+- Strings "Pinch to zoom" and "Cells" in the localized string table class -> their getter names -> the single class that calls both (F003_POPUP_STRINGS, F003_POPUP_CLASS).
+- The switch-row composable call `(icon,String,String,Z,callback,composer,I)V` directly before the "Cells" getter call, 7 contiguous range registers (F003_SWITCH_ROW_CALL, F003_ROW_ADJACENT, F003_ROW_REGS, F003_ROW_SIG).
+- Kotlin Unit singleton: first `sget-object vN, LX;->f:LX;` self-typed static in the popup class (F003_UNIT). Weakest anchor: adjacency of the row call and the Cells getter.
