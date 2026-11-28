@@ -47,7 +47,7 @@
       "id": "F-004",
       "title": "Per-selection text styling in the text editor",
       "status": "in_progress",
-      "notes": "Recon r1 done (see FINDINGS): model DuKQPd, renderer LbnjhuuwC, editor selection source not yet found. Next: span model + tests in mod/, then hooks."
+      "notes": "Step 1 done: TextSpans model + JVM tests pass. Next: editor selection hook, serializer key, renderer hook (LbnjhuuwC)."
     },
     {
       "id": "F-005",
@@ -113,5 +113,5 @@
     ]
   },
   "last_updated": "2026-11-28T15:41:28Z",
-  "last_session_note": "Session 8: F-004 recon r1 logged; next write span model + tests in mod/."
+  "last_session_note": "Session 8: F-004 TextSpans model+tests pushed; next recon editor selection."
 }
