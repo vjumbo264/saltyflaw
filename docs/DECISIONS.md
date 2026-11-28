@@ -18,3 +18,10 @@
 - **Versioning**: CI builds compute `versionCode = 10000 + run_number` and `versionName = 1.6.0-sf.<run_number>` so every release has a unique tag (`v1.0.<run_number>`) and upgrades cleanly in place over earlier SaltyFlaw installs.
 - **Background Icon Resource Type**: KeyFlaw `public.xml` declares `ic_launcher_background` as `type="drawable"`, so `generate_icons.py` emits a `<shape>` drawable at `patches/F-000/res/drawable/ic_launcher_background.xml` rather than a `<color>` value.
 - **Gate Bypass Scope**: Only `KeyflawGateManager.evaluateGate` is bypassed (marks `sHasPassedInitialGate = true` and runs callback) so startup initialization (`SuiteManager.initialize`, cache purge) still executes.
+
+## F-003 decisions (channel view)
+- Implemented as a final display-stage pass on the PREVIEW render loop only (copy window surface -> grayscale draw), not as an effect/adjustment layer and not inside the shared renderer, so export (separate thread, never patched) is unaffected by construction.
+- Premultiplied alpha: the preview surface holds premultiplied RGBA. R/G/B views show the stored (premultiplied) channel = channel over black; Alpha view shows alpha (includes the project background color's alpha). Output is opaque gray.
+- Selection resets to Normal when the preview GL context is created (project open); it is not persisted.
+- Menu uses native checkable PopupMenu items (existing menu style), appended after the existing item.
+- Preview EGL config is RGBA8888 (EGL_ALPHA_SIZE 8), so the alpha channel is real.

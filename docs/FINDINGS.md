@@ -65,3 +65,11 @@ Append-only engineering notebook. Newest entries at the bottom. Never delete old
 - Reasoning: the symptoms differ between attempts (label resolves on one, not on another) which points to bytes being damaged or mis-copied on the phone (download resume over a slow mobile link, low storage, installer stream copy), not to a fixed build bug. UNCONFIRMED because it cannot be reproduced without the device.
 - Deflating dex was considered to shrink downloads: only ~9 MB of 112 MB (models/libs dominate: two depth .tflite = 61 MB). Not worth it; not done.
 - Done: release notes now list exact byte size + sha256 of each APK so damage is detectable. Suggested user-side checks: compare file size in the file manager, re-download with a different browser or the GitHub app, install by tapping the file in the system Files app instead of InstallerX, make sure free space is > 400 MB.
+
+### 2026-11-28T11:30:00Z — F-003 recon + implementation (session 3)
+- Grid button popup = `com.ryn.keyflaw.playback.TimelineMenuButton.run()` (plain `android.widget.PopupMenu`, one item "Enable frame traversing"). Hook: before `PopupMenu.show()`.
+- Preview renderer = `sDnRi` (implements `GLSurfaceView$Renderer`, but driven by a custom thread, NOT a GLSurfaceView). Preview loop = `HuGm2N` (calls `sDnRi.onDrawFrame(null)`, then `EGL14.eglSwapBuffers` on a window surface made from a `SurfaceTexture`/TextureView; ~16 ms pacing). Export = `xJU5yPbK` (logs "Encoder surface submission failed", "export"); it never calls `onDrawFrame`. `sDnRi.HXXppYb()` (3965 lines) is the real per-frame composition; the other `HXXppYb` callers belong to class `xs1`.
+- Window EGL config (QXsobzIf9): R8 G8 B8 A8 -> alpha channel exists in the preview surface. Frame starts with `glClear(project background color oCIJB)` then `glViewport(picture rect)` then composition (`RBK0oma3`).
+- The renderer uses client-side vertex arrays set per draw (`yrveeKYsM` -> `glVertexAttribPointer(Buffer)`), so a post pass that restores attrib enables is safe.
+- Dead end avoided: wrapping `RBK0oma3` in our own FBO would break because 47 `glBindFramebuffer` sites rebind internally; post-processing the window surface avoids touching them.
+- Verified here: patch applies on a fresh decompile (3 insertions) and refuses a second application; JVM tests pass. NOT verified on a device.

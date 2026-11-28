@@ -73,7 +73,7 @@ jobs:
         run: |
           mkdir -p /tmp/jvm-tests
           find mod/src mod/tests mod/test-stubs -name '*.java' > /tmp/sources.txt
-          javac --release 11 -d /tmp/jvm-tests @/tmp/sources.txt
+          javac --release 11 -cp "${ANDROID_HOME}/platforms/${ANDROID_PLATFORM}/android.jar" -d /tmp/jvm-tests @/tmp/sources.txt
           java -cp /tmp/jvm-tests com.motionsalt.saltyflaw.tests.RunTests
 
       - name: Download & verify reference KeyFlaw APK

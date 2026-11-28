@@ -34,8 +34,8 @@
     {
       "id": "F-003",
       "title": "Preview channel view switcher (Normal / Red / Green / Blue / Alpha)",
-      "status": "pending",
-      "notes": ""
+      "status": "in_progress",
+      "notes": "Implemented (ChannelView + patches/F-003); awaiting CI build + rebase self-test. Not tested on a phone."
     },
     {
       "id": "F-004",
@@ -104,6 +104,6 @@
       "SIGNING_KEY_PASSWORD"
     ]
   },
-  "last_updated": "2026-11-28T09:31:27Z",
-  "last_session_note": "F-002 done and released (v1.0.6). Starting F-003 recon: TimelineMenuButton popup menu + preview display blit in GL pipeline."
+  "last_updated": "2026-11-28T09:59:36Z",
+  "last_session_note": "F-003 code and patch written and verified locally (JVM tests, patch applies to fresh decompile); pushing to trigger CI."
 }

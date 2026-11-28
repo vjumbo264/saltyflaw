@@ -38,3 +38,13 @@ Every patch script under `patches/<feature-id>/apply.py` uses **semantic pattern
 | `F002_MARKER_CREATE` | toggle lambda | `new marker; time getter; <init>(J)V; list.add` | Marker toggle: finds marker near playhead and removes, else creates. |
 | `F002_SERIALIZER`, `F002_SAVE_MARKERS`, `F002_LOAD_MARKERS`, `F002_JSON_GET_STRING` | project (de)serializer | string literal `"markers"`; JSON put(value,key) and getString(key) defaulting to `""` | grep `"markers"` in smali. |
 | `F002_DRAW_LOOPS` / `F002_DRAW_LOOP_A` / `F002_DRAW_LOOP_B` | timeline marker drawing class | marker time read followed by `long-to-float` and either `const/high16 ... 0x447a0000` (1000.0f, line+triangle loop) or `move/from16` (chip loop); default color = nearest preceding `sget-wide` | Class that reads marker time and draws chips/triangles; theme accent color field. **Weakest anchors** (register-shape dependent). |
+
+## F-003 Anchors
+
+| Anchor ID | Target | Pattern Used | How to Re-find on KeyFlaw Update |
+| --- | --- | --- | --- |
+| `F003_MENU_CLASS` / `F003_MENU_RUN` | `com/ryn/keyflaw/playback/TimelineMenuButton.smali`, method `run()V` | unobfuscated class name; method builds an `android.widget.PopupMenu` | The grid-icon button popup (currently only "Enable frame traversing"). |
+| `F003_MENU_SHOW` | same method | exactly one `invoke-virtual {vN}, Landroid/widget/PopupMenu;->show()V`; hook inserted before it | Any `PopupMenu.show()` in that method. |
+| `F003_PREVIEW_LOOP` / `F003_DRAW_CALL` | the preview render-loop class (currently `HuGm2N`) | the only smali file containing both `invoke-virtual ...->onDrawFrame(Ljavax/microedition/khronos/opengles/GL10;)V` and `Landroid/opengl/EGL14;->eglSwapBuffers` | `grep -rl 'onDrawFrame(Ljavax/microedition/khronos/opengles/GL10;)V' smali*/` then keep the file that also swaps buffers. The export thread does NOT call onDrawFrame. |
+| `F003_SWAP_AFTER_DRAW` | same class | `eglSwapBuffers` within 1200 chars after the `onDrawFrame` call | The hook must run before the swap so the grayscale frame is what gets presented. |
+| `F003_SURFACE_CREATED` | same class | exactly one `invoke-virtual ...->onSurfaceCreated(GL10;EGLConfig;)V` | Used to reset the view to Normal when the preview context is created. |

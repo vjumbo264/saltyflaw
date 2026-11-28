@@ -27,6 +27,7 @@ public final class RunTests {
                 .contains("Based on KeyFlaw"), "version row credit");
         assertTrue(SaltyFlawBranding.ATTRIBUTION.contains("KeyFlaw"), "attribution");
         MarkerColorsTests.run();
+        ChannelViewTests.run();
         System.out.println("All SaltyFlaw JVM unit tests passed.");
     }
 }
