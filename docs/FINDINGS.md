@@ -243,3 +243,9 @@ Append-only engineering notebook. Newest entries at the bottom. Never delete old
 - Requirement: when the highlighted text has different sizes the size control must show a mixed/blank value (like Word's font-size box); moving it scales every highlighted char by the same factor (relative). Victor also wants the size control to be the app's normal scrollbar-style control instead of a slider (understanding: use the app's own standard value control; to be confirmed in recon of the size control).
 - Done (own code): StyleCopyHook.scaleSizes (relative scaling per run), displaySize (NaN = mixed), tests in StyleScopeTests.
 - TODO: recon the size control composable; hook its displayed value to displaySize (mixed = blank); same idea for colour/font (show blank when mixed); replace/restyle control only if the app has a standard scrollbar control that fits; highlight-with-whole-text but mixed spans currently falls to whole-layer path in StyleCopyHook.end (r covers all text) -> must scale spans too (fix next).
+
+### 2026-11-28T21:40:00Z — Session 10: emulator evidence (emu main-22, APK sf.35): Text tab layout
+- Reading emulator output: emulator-test pushes to the PRIVATE ref repo, branch main, folder `emulator/main-<n>/smoke/` (screens + uiautomator xml + logcat). It tests the latest RELEASE apk, not the commit.
+- Text tab (1080x2400-ish emulator, screenshot 724 wide): text row with pencil at ~(680,1125); Font row; weight chips (Light/Regular/Medium/SemiBold); **Size = the app's bar slider + number box (48)** at y~1375. Tabs Text/Style/Layout/Animator at y~1040 (Style x~328). So the size control already is the app's normal bar control; no new control needed.
+- No crash with sf.35 (hooks load). Flow v1 did not open the editor (tap_text 'Edit Text' not found); flow now taps the pencil by coordinates.
+- Mixed display TODO: hook the number box / bar to show blank when StyleCopyHook.displaySize is NaN.
