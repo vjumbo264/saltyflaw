@@ -1,10 +1,9 @@
 #!/bin/bash
 A=$1; O=$2
-cp "$A/smali/C8eVEIl.smali" "$O/C8eVEIl.smali"
-for f in jsP2owN z2LjyzOcW C9ptsmgBM; do
-  wc -l "$A/smali/$f.smali" >> "$O/sizes.txt"
-  grep -n '^\.class\|^\.super\|^\.implements\|^\.field\|^\.method' "$A/smali/$f.smali" | head -100 > "$O/outline_$f.txt"
-done
-for k in '"shimmer"' '"jitter"' '"pop_in"' '"fade_up"' '"typewriter"' '"color_sweep"'; do
-  echo "== $k"; grep -rIl --include=*.smali -F -- "$k" "$A"/smali* | sed "s#$A/##"
-done > "$O/anim_id_users.txt"
+wc -l "$A/smali/Dmla8.smali" "$A/smali/Qg2HQxDxJ.smali" > "$O/sizes.txt"
+cp "$A/smali/Dmla8.smali" "$O/Dmla8.smali"
+cp "$A/smali/Qg2HQxDxJ.smali" "$O/Qg2HQxDxJ.smali"
+cp "$A/smali/HrxI1KMwi.smali" "$O/HrxI1KMwi.smali"
+grep -n '^\.class\|^\.field\|^\.method' "$A/smali/zRCXmpJf.smali" > "$O/outline_zRCXmpJf.txt"
+grep -n '^\.class\|^\.field\|^\.method' "$A/smali/pMq06i.smali" > "$O/outline_pMq06i.txt" 2>/dev/null
+grep -rIl --include=*.smali -F 'LQg2HQxDxJ;' "$A"/smali* | sed "s#$A/##" > "$O/qg_users.txt"
