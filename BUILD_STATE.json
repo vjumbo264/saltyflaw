@@ -1,0 +1,49 @@
+{
+  "project": "SaltyFlaw",
+  "repo": "vjumbo264/saltyflaw",
+  "goal": "Personal mod of the KeyFlaw Android editor with five requested features, no loss of existing behaviour",
+  "status": "in_progress",
+  "current_phase": "F-000",
+  "phases": [
+    { "id": "F-000", "name": "Foundation, baseline build and branding", "status": "in_progress", "notes": "Repo scaffolded, original APK downloaded" }
+  ],
+  "queue": [
+    { "id": "F-000", "title": "Foundation, baseline build and branding", "status": "in_progress", "notes": "Repo initialized with icon sources and placeholder" },
+    { "id": "F-002", "title": "Marker color selection via long-press", "status": "pending", "notes": "" },
+    { "id": "F-003", "title": "Preview channel view switcher (Normal / Red / Green / Blue / Alpha)", "status": "pending", "notes": "" },
+    { "id": "F-004", "title": "Per-selection text styling in the text editor", "status": "pending", "notes": "" },
+    { "id": "F-005", "title": "Text Explosion parameter on the Flow text animation", "status": "pending", "notes": "" },
+    { "id": "F-001", "title": "MSPACK effects engine alongside KFPACK (LAST ITEM)", "status": "pending", "notes": "" }
+  ],
+  "completed": [],
+  "next_steps": [
+    "Archive original KeyFlaw APK to pre-release reference-keyflaw-original",
+    "Decompile and inspect KeyFlaw APK architecture, license, and integrity checks",
+    "Implement update-proof patch pipeline, branding, and GitHub Actions workflows"
+  ],
+  "decisions": [
+    "icon-mono-source.jpg corresponds to attachment 1795848045832_8b32f5a1.jpg (black-on-white mark)",
+    "icon-color-source.jpg corresponds to attachment 1795848053530_06ff7ef5.jpg (pale blue crystal on dark background)",
+    "applicationId set to com.motionsalt.saltyflaw for side-by-side installation with KeyFlaw"
+  ],
+  "known_issues": [],
+  "reference": {
+    "source_available": false,
+    "versions": [
+      {
+        "version": "pending-inspection",
+        "tag": "reference-keyflaw-original",
+        "release_url": "",
+        "sha256": "d02d8f686b75210ccdfd4dbfe321b146aaaff1933b357cfcbcd26c30b4b8b275"
+      }
+    ],
+    "license_summary": "Pending APK inspection"
+  },
+  "deployment": {
+    "urls": [],
+    "release_tag": "",
+    "secrets_expected": ["SIGNING_KEYSTORE_BASE64", "SIGNING_STORE_PASSWORD", "SIGNING_KEY_ALIAS", "SIGNING_KEY_PASSWORD"]
+  },
+  "last_updated": "2026-11-28T06:55:00Z",
+  "last_session_note": "Initial repo scaffold, icon sources saved, original KeyFlaw APK downloaded"
+}
