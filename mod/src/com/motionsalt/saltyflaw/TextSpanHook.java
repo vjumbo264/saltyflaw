@@ -1,0 +1,37 @@
+package com.motionsalt.saltyflaw;
+
+import android.graphics.Paint;
+import java.util.WeakHashMap;
+
+/**
+ * F-004 renderer hook. Called by patched smali right before the text renderer draws one glyph run
+ * with the FILL paint. Recolours that paint for the glyph's span (or restores the layer colour when
+ * the glyph has no span). Never throws.
+ */
+public final class TextSpanHook {
+    private static final class Entry { int base, applied; }
+    private static final WeakHashMap<Paint, Entry> SEEN = new WeakHashMap<Paint, Entry>();
+
+    private TextSpanHook() {}
+
+    public static void apply(CharSequence text, int index, Paint paint) {
+        try {
+            if (SpanStore.isEmpty() || paint == null || text == null) return;
+            if (paint.getStyle() != Paint.Style.FILL) return;
+            TextSpans.Span st = SpanStore.get(text.toString()).styleAt(index);
+            synchronized (SEEN) {
+                int cur = paint.getColor();
+                Entry e = SEEN.get(paint);
+                int base = (e != null && cur == e.applied) ? e.base : cur;
+                int want = base;
+                if (st != null && st.color != null) want = (base & 0xFF000000) | (st.color.intValue() & 0x00FFFFFF);
+                if (e == null) { e = new Entry(); SEEN.put(paint, e); }
+                e.base = base;
+                e.applied = want;
+                if (want != cur) paint.setColor(want);
+            }
+        } catch (Throwable t) {
+            // never break text rendering
+        }
+    }
+}

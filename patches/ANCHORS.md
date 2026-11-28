@@ -85,3 +85,8 @@ Every patch script under `patches/<feature-id>/apply.py` uses **semantic pattern
 | `F003_ICON_FACTORY` | class holding icon `"GuideThirds"` | `invoke-static {v, p0}, L<cls>;->m(Ljava/lang/String;L<Function1>;)L<ImageVector>;` | the app builds icons with a name + lambda; any named icon works as the anchor |
 | `F003_ICON_BUILDER` | factory body | first `new-instance` = ImageVector builder | |
 | `F003_ICON_PATH_HELPERS` | one class with both: stroke-path helper `(Builder, Function1)V` (fill null, stroke width 2.0) and circle helper `(PathBuilder, F, F, F)V` (two arcs + `neg-float`) | pick the first class (sorted by name) having both | |
+
+## F-004 (per-selection text styling)
+- Renderer method: the single method whose first params are `(Bitmap, String, ...)`, with >=2 `Canvas.drawTextRun` and a `clipRect`; hook = first drawTextRun (range form, 10 regs: canvas,text,index,...,paint). Fails with F004_RENDER_METHOD / F004_DRAW_CALL / F004_DRAW_REGS.
+- Text tab: string-table entries "Type text here..." and "Font" -> the one helper class using both getters (F004_HELPER_CLASS); its text-row method `(String, Modifier, Composer, int)V` (F004_TEXT_ROW_SIG); the one caller that also calls the font-row method (F004_TAB_CLASS); hook inserted after that call.
+- Row composable: the unique static `(String,String,boolean,<Function1 interface>,<composer>,int)V` (F004_ROW_COMPOSABLE). Kotlin Unit singleton found via the `"kotlin.Unit"` string (F004_UNIT).

@@ -67,10 +67,10 @@
     "F-002"
   ],
   "next_steps": [
-    "F-004: recon colour/size/weight setters; hook Text tab (buttons+badge); project JSON key in f7rngDW; renderer LbnjhuuwC",
+    "F-004: verify step 1 on emulator; then font family, project persistence, export check",
     "F-005 true radial explosion",
     "F-001 MSPACK (last)",
-    "F-002/F-003/F-005: phone confirmation"
+    "phone confirmations F-002/F-003/F-005"
   ],
   "decisions": [
     "icon-mono-source.jpg corresponds to attachment 1795848045832_8b32f5a1.jpg (black-on-white mark)",
@@ -113,5 +113,5 @@
     ]
   },
   "last_updated": "2026-11-28T15:41:28Z",
-  "last_session_note": "Session 8: F-004 own code done; setter recon partial (font = e1DE3X). Hooks still to do."
+  "last_session_note": "Session 9: F-004 step 1 (span colour in preview) implemented + pushed; awaiting CI build and emulator proof."
 }
