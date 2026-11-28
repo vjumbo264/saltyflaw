@@ -60,8 +60,7 @@
     "F-000"
   ],
   "next_steps": [
-    "Verify GitHub Actions build.yml and rebase.yml self-test pass for F-000",
-    "Implement F-002 (Marker color selection via long-press)",
+    "F-002: confirm marker color constant in hwI6Aon, locate marker-add lambda, hook long-press to LayerStyleUiHelper.openColorPickerDialog, write MarkerColors mod class + patches/F-002/apply.py, tests, release",
     "Implement F-003 (Preview channel view switcher)",
     "Implement F-004 (Per-selection text styling)",
     "Implement F-005 (Text Explosion on Flow animation)",
@@ -102,6 +101,6 @@
       "SIGNING_KEY_PASSWORD"
     ]
   },
-  "last_updated": "2026-11-28T08:21:18Z",
-  "last_session_note": "F-000 completed and verified: build.yml released v1.0.3 (universal + arm64-v8a + armeabi-v7a) and rebase.yml self-test passed cleanly; starting F-002."
+  "last_updated": "2026-11-28T09:17:21Z",
+  "last_session_note": "Session 2: re-decompiled reference APK in sandbox (works). F-002 recon in progress, findings in docs/FINDINGS.md. No patch code written yet. Sandbox cannot reach cf.linkulu.com; use release asset reference-keyflaw-original instead."
 }
