@@ -47,7 +47,7 @@
       "id": "F-004",
       "title": "Per-selection text styling in the text editor",
       "status": "in_progress",
-      "notes": "Logic done+tested: TextSpans, TextSelection. UI follows Victor prototype (docs/reference/f004-ui-prototype.html): Highlight Parts modal + scope badge. Next: HighlightPartsDialog (Java), Text-tab smali hook, serializer key, renderer hook."
+      "notes": "Own code done+tested (TextSpans, TextSelection, HighlightPartsDialog); NOTHING hooked into the app yet. Recon: font setter = e1DE3X; colour/size/weight setters not found. Needs: Text-tab hook, setter routing, project JSON key, renderer hook, emulator flow."
     },
     {
       "id": "F-005",
@@ -67,10 +67,10 @@
     "F-002"
   ],
   "next_steps": [
-    "F-004 recon: text editor input, text layer model, renderer (in private ref repo recon)",
+    "F-004: recon colour/size/weight setters; hook Text tab (buttons+badge); project JSON key in f7rngDW; renderer LbnjhuuwC",
     "F-005 true radial explosion",
     "F-001 MSPACK (last)",
-    "F-002: after phone confirm, DEBUG_TOASTS=false"
+    "F-002/F-003/F-005: phone confirmation"
   ],
   "decisions": [
     "icon-mono-source.jpg corresponds to attachment 1795848045832_8b32f5a1.jpg (black-on-white mark)",
@@ -113,5 +113,5 @@
     ]
   },
   "last_updated": "2026-11-28T15:41:28Z",
-  "last_session_note": "Session 8: saved Victor UI prototype; TextSelection+tests pushed; next HighlightPartsDialog."
+  "last_session_note": "Session 8: F-004 own code done; setter recon partial (font = e1DE3X). Hooks still to do."
 }
