@@ -67,7 +67,8 @@
     "F-002"
   ],
   "next_steps": [
-    "F-004: hook glyph-array consumer (qhmdR / dNIjo.v1mQyGQ4) for per-glyph fill colour; check cache invalidation",
+    "F-004: probe AbCk1.jGzDquGpG and bXBfP.cQuMoAf in viewport and export; confirm UTF-16 offset and layer identity before applying fill",
+    "F-004: replace raw-text span keys with project/layer identity; cover identical text in two layers and test cache invalidation",
     "F-004: after colour renders, route font/size/weight controls to selection and render per-range metrics; persist spans in project file",
     "F-005: true radial explosion in the same glyph pipeline",
     "F-001 MSPACK (last)",
@@ -102,7 +103,7 @@
         "repo": "vjumbo264/saltyflaw-reference (private)"
       }
     ],
-    "license_summary": "Bundled assets/depth uses Apache 2.0 (Depth Anything V2) and MIT (MiDaS v2.1); KeyFlaw proprietary bytecode has no bundled OSS license \u2014 keep repository private."
+    "license_summary": "Bundled assets/depth uses Apache 2.0 (Depth Anything V2) and MIT (MiDaS v2.1); KeyFlaw proprietary bytecode has no bundled OSS license — keep repository private."
   },
   "deployment": {
     "urls": [
@@ -118,7 +119,7 @@
     ]
   },
   "last_updated": "2026-11-28T23:50:00Z",
-  "last_session_note": "Session 14: paragraph hook runs only on UI labels. Viewport text = vector glyph pipeline t01.Gy1Mj/riQFhdRqp (see FINDINGS 23:50Z). Next: find consumer of qhmdR/dNIjo and hook fill colour; same spot is the F-005 radial explosion site.",
+  "last_session_note": "Verified archived 1.6.0 base; traced two candidate glyph draw consumers. No emulator run or feature implementation in this checkpoint. See docs/FINDINGS.md.",
   "backlog": [
     {
       "id": "B-LANG",
