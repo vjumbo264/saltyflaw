@@ -169,3 +169,8 @@ Append-only engineering notebook. Newest entries at the bottom. Never delete old
 - Marker lambda = `LuhUewcC`, int switch field `KUafst`, case 1 constructs `wTEky(J)`; discovered structurally by patch_mark_button (switch register is loaded far above the packed-switch, so adjacency regexes fail).
 - Hooked factories on 1.6.0: `ACLjbSF1.URJ8dKDdJ` and `ACLjbSF1.l5z18uwsb`. A third ClickableElement site (inside the synthetic default-args wrapper) is not hooked; if the emulator long-press still behaves like a tap, hook that one / log which factory the Mark button uses.
 - Dry-run applies on a fresh decompile; JVM tests for the reflective helper pass. Expect in the emulator flow: after `06_mark_longpress` the colour picker dialog (and the DEBUG toast "SaltyFlaw: marker long-press").
+
+### 2026-11-28T15:41:28Z — Session 8: emu/44 (sf.27) verified F-002 and F-003
+- F-002: `06_mark_longpress.png` shows the app's own colour picker (title 'Marker color', hex field, 8 quick swatches) after long-pressing the Mark button. Real Mark button hook works.
+- F-003: Red/Green (26,26,26), Blue (46,46,46), Normal (26,26,46) on navy Solid; Alpha white inside layer, black outside (transparency now real). Probe at (540,260) read (12,12,12) = letterbox UI colour, not a defect.
+- Not yet checked by flow: that the picked colour is applied to the next marker (needs phone). Next: F-004 recon.

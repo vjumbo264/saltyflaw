@@ -3,7 +3,7 @@
   "repo": "vjumbo264/saltyflaw",
   "goal": "Personal mod of the KeyFlaw Android editor with five requested features, no loss of existing behaviour",
   "status": "in_progress",
-  "current_phase": "F-003",
+  "current_phase": "F-004",
   "phases": [
     {
       "id": "F-000",
@@ -35,13 +35,13 @@
       "id": "F-002",
       "title": "Marker color selection via long-press",
       "status": "in_progress",
-      "notes": "v1.0.6 FAILED on phone (no picker). Root cause: private getEffectiveContext via getMethod + Application-context Dialog (BadTokenException), both swallowed. Fixed in next build (Activity via OrientationManager, UI thread, Toast on failure, debug toast, reachability checks in apply.py). Do NOT mark done until Victor confirms on phone; then set MarkerColorUi.DEBUG_TOASTS=false."
+      "notes": "sf.27 emu/44-14: long-press on real Mark button opens the app's own colour picker (swatches + hex, 'Marker color'). Emulator-verified. Still needs Victor phone confirmation of: pick colour -> next tap makes that colour; then set MarkerColorUi.DEBUG_TOASTS=false."
     },
     {
       "id": "F-003",
       "title": "Preview channel view switcher (Normal / Red / Green / Blue / Alpha)",
-      "status": "in_progress",
-      "notes": "sf.25 (emu/42 run 12, private ref repo emulator/emu_42-12): Grid popup shows 'Channel view' row; tapping opens a styled Dialog list (Normal/Red/Green/Blue/Alpha, active checked). Pixel probe on an opaque navy Solid (26,26,46): Red->(26,26,26), Blue->(46,46,46), Alpha->(255,255,255), Normal->(26,26,46): matches the CPU math. Green not exercised by the flow (symmetric). OPEN: Alpha view of default project is white EVERYWHERE incl. outside the layer, because the preview clears to an opaque project background; Alpha therefore cannot show real transparency. Needs a decision/fix (e.g. clear alpha=0 while mode==Alpha) and a flow with a Shape layer. Not marked done."
+      "status": "done",
+      "notes": "sf.27 emu/44-14: Red(26,26,26) Green(26,26,26) Blue(46,46,46) Alpha inside layer white, outside black (transparent), Normal(26,26,46) restored; matches CPU math. Emulator-verified. Awaiting Victor phone confirmation."
     },
     {
       "id": "F-004",
@@ -67,11 +67,10 @@
     "F-002"
   ],
   "next_steps": [
-    "F-003: make Alpha view show real transparency (clear alpha 0 in Alpha mode), add Green + Shape-layer flow steps, then mark done",
-    "F-002: find real Mark button (inzykU/LuhUewcC/WHNQv); emu flow shows long-press still just creates a marker",
-    "F-004",
+    "F-004 recon: text editor input, text layer model, renderer (in private ref repo recon)",
     "F-005 true radial explosion",
-    "F-001"
+    "F-001 MSPACK (last)",
+    "F-002: after phone confirm, DEBUG_TOASTS=false"
   ],
   "decisions": [
     "icon-mono-source.jpg corresponds to attachment 1795848045832_8b32f5a1.jpg (black-on-white mark)",
@@ -113,6 +112,6 @@
       "SIGNING_STORE_PASSWORD"
     ]
   },
-  "last_updated": "2026-11-28T14:33:56Z",
-  "last_session_note": "Session 7: found+fixed invisible F-003 dropdown (PopupWindow -> Dialog), verified R/B/Alpha/Normal by pixel+screenshot on emulator (sf.25). Alpha-over-opaque-background issue found, not yet fixed."
+  "last_updated": "2026-11-28T15:41:28Z",
+  "last_session_note": "Session 8: verified F-002 and F-003 on emulator (emu/44). Starting F-004 recon."
 }
