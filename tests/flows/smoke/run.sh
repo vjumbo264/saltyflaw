@@ -11,12 +11,14 @@ adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.x
 shot(){ adb exec-out screencap -p > "$O/$1.png"; adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml "$O/$1.xml" >/dev/null 2>&1; }
 adb shell input tap 540 2065; sleep 4; shot 02_new_project_dialog
 adb shell input tap 668 2021; sleep 10; shot 03_editor
+# F-003 first: tap grid button, look for channel view panel
+adb shell input tap 62 1179; sleep 3; shot 04_grid_popup
+adb shell input tap 540 600; sleep 2; shot 05_after_dismiss
 # F-002: long-press Mark (1.6 s)
-adb shell input swipe 297 1179 297 1179 1600; sleep 3; shot 04_mark_longpress
-adb shell input keyevent 4; sleep 1
-# F-003: tap grid button, look for channel view panel
-adb shell input tap 62 1179; sleep 3; shot 05_grid_popup
+adb shell input swipe 297 1179 297 1179 1600; sleep 3; shot 06_mark_longpress
 adb logcat -d > "$O/logcat.txt"
 grep -E "FATAL EXCEPTION|AndroidRuntime|saltyflaw|SaltyFlaw" "$O/logcat.txt" | head -80 > "$O/crash_lines.txt"
 adb shell pidof $PKG > "$O/pid.txt" 2>&1
 adb shell dumpsys package $PKG | grep -E "versionName|versionCode" > "$O/version.txt"
+
+adb logcat -d -s SaltyFlaw:V AndroidRuntime:E > "$O/hook_lines.txt"
