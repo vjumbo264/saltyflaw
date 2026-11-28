@@ -58,12 +58,5 @@ public final class ChannelViewTests {
         check("Normal".equals(ChannelViewMath.label(0)) && "Alpha".equals(ChannelViewMath.label(4)), "labels");
         check(ChannelViewMath.FRAGMENT_SHADER.contains("dot(c, uSel)"), "shader uses the tested selector math");
 
-        // popup rows: header on restores the last channel (Red by default), a channel row selects it, off -> Normal
-        check(ChannelViewMath.modeForRow(0, true, 0) == ChannelViewMath.RED, "header on defaults to red");
-        check(ChannelViewMath.modeForRow(0, true, ChannelViewMath.BLUE) == ChannelViewMath.BLUE, "header on restores last channel");
-        check(ChannelViewMath.modeForRow(4, true, 1) == ChannelViewMath.ALPHA, "alpha row selects alpha");
-        check(ChannelViewMath.modeForRow(2, false, 2) == ChannelViewMath.NORMAL, "active row off -> normal");
-        check(ChannelViewMath.modeForRow(0, false, 3) == ChannelViewMath.NORMAL, "header off -> normal");
-        check(ChannelViewMath.modeForRow(9, true, 1) == ChannelViewMath.NORMAL, "bad row -> normal");
     }
 }

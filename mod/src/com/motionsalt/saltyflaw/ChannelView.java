@@ -6,9 +6,6 @@ import android.opengl.EGLDisplay;
 import android.opengl.EGLSurface;
 import android.opengl.GLES20;
 import android.util.Log;
-import android.view.Menu;
-import android.view.MenuItem;
-import android.widget.PopupMenu;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -17,8 +14,8 @@ import java.nio.FloatBuffer;
 /**
  * F-003: preview-only channel view (Normal / Red / Green / Blue / Alpha).
  *
- * Two hooks call into this class (see patches/F-003):
- *  - {@link #addMenuItems}: end of the grid-button PopupMenu (TimelineMenuButton.run()).
+ * Hooks that call into this class (see patches/F-003):
+ *  - the Grid & guides popup row opens {@link ChannelDropdown}, which calls {@link #setMode};
  *  - {@link #afterDraw}: in the PREVIEW render loop, right after the renderer drew the frame and
  *    right before eglSwapBuffers. It copies the window surface into a texture and draws it back as
  *    grayscale. Export uses a different thread and never calls this, so export output is untouched.
@@ -29,10 +26,10 @@ import java.nio.FloatBuffer;
  */
 public final class ChannelView {
     private static final String TAG = "SaltyFlaw";
-    private static final int GROUP = 0x5A17F3;      // arbitrary menu group id
-    private static final int ID_BASE = 0x5A170000;  // arbitrary menu item id base
 
     private static volatile int mode = ChannelViewMath.NORMAL;
+    private static volatile Runnable redraw;
+    private static String lastNote = "";
 
     // GL objects belong to one EGL context; they are re-created when the context changes.
     private static EGLContext glOwner;
@@ -50,40 +47,33 @@ public final class ChannelView {
 
     public static int getMode() { return mode; }
 
-    public static void setMode(int m) { mode = ChannelViewMath.clampMode(m); }
+    public static void setMode(int m) {
+        mode = ChannelViewMath.clampMode(m);
+        requestRedraw(); // the preview only draws on demand: without this the new view waits for the next edit
+    }
+
+    /** Wakes the preview render thread (set by the generated ChannelRedraw hook). */
+    public static void setRedraw(Runnable r) { redraw = r; }
+
+    public static void requestRedraw() {
+        try {
+            Runnable r = redraw;
+            if (r != null) r.run();
+        } catch (Throwable t) {
+            Log.w(TAG, "channel view redraw request failed: " + t);
+        }
+    }
+
+    private static void note(String what) {
+        if (!what.equals(lastNote)) {
+            lastNote = what;
+            Log.i(TAG, "channel view: " + what);
+        }
+    }
 
     /** The selection resets to Normal whenever the preview GL context is (re)created. */
     public static void reset() {
         mode = ChannelViewMath.NORMAL;
-    }
-
-    // ---------------------------------------------------------------- menu
-
-    /** Appends the five channel view options to the grid button's popup (before it is shown). */
-    public static void addMenuItems(PopupMenu popup) {
-        try {
-            Menu menu = popup.getMenu();
-            int current = mode;
-            MenuItem[] items = new MenuItem[ChannelViewMath.COUNT];
-            for (int i = 0; i < ChannelViewMath.COUNT; i++) {
-                final int m = i;
-                MenuItem item = menu.add(GROUP, ID_BASE + i, 100 + i,
-                        "Channel view: " + ChannelViewMath.label(i));
-                item.setCheckable(true);
-                item.setChecked(i == current);
-                item.setOnMenuItemClickListener(new MenuItem.OnMenuItemClickListener() {
-                    @Override public boolean onMenuItemClick(MenuItem it) {
-                        setMode(m);
-                        return true;
-                    }
-                });
-                items[i] = item;
-            }
-            menu.setGroupCheckable(GROUP, true, true);
-            for (int i = 0; i < items.length; i++) items[i].setChecked(i == current);
-        } catch (Throwable t) {
-            Log.w(TAG, "channel view menu failed: " + t);
-        }
     }
 
     // ---------------------------------------------------------------- display pass
@@ -105,7 +95,10 @@ public final class ChannelView {
         EGLSurface surf = EGL14.eglGetCurrentSurface(EGL14.EGL_DRAW);
         EGLContext ctx = EGL14.eglGetCurrentContext();
         if (dpy == null || surf == null || ctx == null
-                || EGL14.EGL_NO_SURFACE.equals(surf) || EGL14.EGL_NO_CONTEXT.equals(ctx)) return;
+                || EGL14.EGL_NO_SURFACE.equals(surf) || EGL14.EGL_NO_CONTEXT.equals(ctx)) {
+            note("skipped, no current EGL surface");
+            return;
+        }
 
         int[] wh = new int[2];
         EGL14.eglQuerySurface(dpy, surf, EGL14.EGL_WIDTH, wh, 0);
@@ -115,7 +108,11 @@ public final class ChannelView {
 
         int[] one = new int[1];
         GLES20.glGetIntegerv(GLES20.GL_FRAMEBUFFER_BINDING, one, 0);
-        if (one[0] != 0) return; // the frame did not end on the window surface: leave it alone
+        if (one[0] != 0) { // the frame did not end on the window surface: leave it alone
+            note("skipped, framebuffer " + one[0] + " is bound");
+            return;
+        }
+        note("drawing " + ChannelViewMath.label(m) + " " + w + "x" + h);
 
         if (glOwner == null || !glOwner.equals(ctx)) { // new context: old ids are gone with it
             glOwner = ctx;

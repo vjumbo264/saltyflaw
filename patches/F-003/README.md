@@ -1,16 +1,14 @@
 # F-003: Preview channel view (Normal / Red / Green / Blue / Alpha)
 
-**What it does**: the Compose popup opened by the grid-icon button ("Grid & guides") gets a **Channel view** block
-before its "Cells" row, drawn with the popup's own switch-row composable (no Android dialog): a header switch row with
-an **own icon** (three overlapping circles, same stroke style as the app's icons) whose subtitle shows the active
-mode, and, while it is on, four switch rows **Red / Green / Blue / Alpha channel** that behave like a radio group
-(switching one on selects it, switching the active one off returns to Normal). The block keeps its own Compose state, so
-the rows update immediately. Red/Green/Blue show that channel of the preview as a grayscale image; Alpha shows the alpha
-of the composited frame. Preview only: nothing in the project changes and export is never affected. The choice resets
-to Normal whenever the preview GL context is created (project open).
+**What it does**: the Compose popup opened by the grid-icon button ("Grid & guides") gets ONE **Channel view** row before
+its "Cells" row. The row has its own icon (three overlapping circles), no switch, and a value line showing the active view
+("Normal  \u25be"). Tapping it opens a single dropdown list (Normal / Red / Green / Blue / Alpha, active entry checked)
+placed at the tapped row; picking an entry applies it at once. Red/Green/Blue show that channel of the preview as a
+grayscale image (like After Effects' channel view); Alpha shows the alpha of the composited frame. Preview only: nothing in the
+project changes and export is never affected. The choice resets to Normal whenever the preview GL context is created (project open).
 
-**Own code**: `ChannelViewMath.java` (pure math, row->mode logic and shader text, JVM-tested), `ChannelView.java` (the GL
-display pass) and `ChannelViewUi.java` (logic called by the popup rows).
+**Own code**: `ChannelViewMath.java` (pure math and shader text, JVM-tested), `ChannelView.java` (the GL display pass and the
+redraw request), `ChannelDropdown.java` (the dropdown list, plain views) and `ChannelViewUi.java` (logic called by the popup row).
 
 **How it works**: after the renderer finished a frame and before `eglSwapBuffers`, `ChannelView.afterDraw()`
 copies the window surface (RGBA8888, it has real alpha) into a texture with `glCopyTexSubImage2D` and draws it
@@ -21,14 +19,19 @@ and any failure disables the pass for the rest of the session instead of crashin
 
 **Hooks (`apply.py`)**
 1. Compose popup class (found via the strings "Pinch to zoom" and "Cells"): one call to the generated smali
-   `ChannelSection.render(composer)` before the "Cells" row. Generated smali (all in `com/motionsalt/saltyflaw/`):
-   `ChannelSection` (the block: remember{mutableStateOf}, conditional group, rows through the popup's own row composable),
-   `ChannelRowClick` (switch callback -> `ChannelViewUi.select`, updates the state), `ChannelIcons` (the icon, built with the
-   app's own icon DSL). Anchors: F003_POPUP_*, F003_ROW_*, F003_UNIT, F003_REMEMBER_STATE, F003_GROUP_CALLS,
-   F003_MUTABLESTATE, F003_STATE_IFACE, F003_ICON_FACTORY, F003_ICON_BUILDER, F003_ICON_PATH_HELPERS. The old android PopupMenu hook was on a different menu and was removed.
+   `ChannelSection.render(composer)` before the "Cells" row. The row is drawn by `sfChannelRow`, a **copy of the popup's own
+   switch-row composable made at build time from the fresh decompile** (appended to the class that defines it) with (a) the trailing
+   Switch visual call removed and (b) the recomposition-scope registration removed (it would re-invoke the original row and
+   bring the switch back). Whole-row tap (the original toggleable modifier) calls `ChannelRowClick`, which opens the dropdown;
+   as a `Runnable` it refreshes the row's state after a pick. Generated smali (all in `com/motionsalt/saltyflaw/`): `ChannelSection`,
+   `ChannelRowClick`, `ChannelIcons`. Anchors: F003_POPUP_*, F003_ROW_* (incl. F003_ROW_SWITCH, F003_ROW_SCOPE), F003_UNIT,
+   F003_REMEMBER_STATE, F003_MUTABLESTATE, F003_STATE_IFACE, F003_ICON_FACTORY, F003_ICON_BUILDER, F003_ICON_PATH_HELPERS.
 2. Preview render loop class (the only class calling `Renderer.onDrawFrame(GL10)` + `EGL14.eglSwapBuffers`):
    `ChannelView.afterDraw()` right after `onDrawFrame`.
 3. Same class: `ChannelView.reset()` right after `onSurfaceCreated(GL10, EGLConfig)`.
+4. Preview thread constructor: `ChannelRedraw.attach(this)` (generated smali). **The preview renders on demand** (the thread waits for a
+   "render requested" flag), so a channel change must set that flag and `notifyAll`, exactly like the app's own requestRender; otherwise the
+   new view only appears after the next edit. Anchor F003_REDRAW_FLAG (shape `synchronized(lock){flag=true; lock.notifyAll()}`), F003_LOOP_CTOR.
 
 **Why export is safe**: the export thread (the class that logs "Encoder surface submission failed") does not call
 `onDrawFrame` and is not patched; only the preview loop is.

@@ -43,8 +43,9 @@ Every patch script under `patches/<feature-id>/apply.py` uses **semantic pattern
 
 | Anchor ID | Target | Pattern Used | How to Re-find on KeyFlaw Update |
 | --- | --- | --- | --- |
-| `F003_MENU_CLASS` / `F003_MENU_RUN` | `com/ryn/keyflaw/playback/TimelineMenuButton.smali`, method `run()V` | unobfuscated class name; method builds an `android.widget.PopupMenu` | The grid-icon button popup (currently only "Enable frame traversing"). |
-| `F003_MENU_SHOW` | same method | exactly one `invoke-virtual {vN}, Landroid/widget/PopupMenu;->show()V`; hook inserted before it | Any `PopupMenu.show()` in that method. |
+| `F003_ROW_SWITCH` | body of the popup's switch-row composable | exactly one trailing `invoke-static {..}, L?;->?(Z<Composer>I)V` (the Switch visual) | The row is cloned without it; find the call that draws the switch at the end of the row composable. |
+| `F003_ROW_SCOPE` | same body | last `iput-object vA, vB, ...` preceded by `if-eqz vB` + one `new-instance`/`invoke-direct` (recomposition-scope registration that re-invokes the original row) | Remove it from the clone or the original row (with switch) comes back after recomposition. |
+| `F003_REDRAW_FLAG` / `F003_LOOP_CTOR` | preview thread class (`HuGm2N`) | app code shaped `synchronized(lock){ flag = true; lock.notifyAll() }` on that class; the class's `Thread` constructor | The preview renders on demand; copy the app's own requestRender shape. Without it a channel change is not drawn until the next edit. |
 | `F003_PREVIEW_LOOP` / `F003_DRAW_CALL` | the preview render-loop class (currently `HuGm2N`) | the only smali file containing both `invoke-virtual ...->onDrawFrame(Ljavax/microedition/khronos/opengles/GL10;)V` and `Landroid/opengl/EGL14;->eglSwapBuffers` | `grep -rl 'onDrawFrame(Ljavax/microedition/khronos/opengles/GL10;)V' smali*/` then keep the file that also swaps buffers. The export thread does NOT call onDrawFrame. |
 | `F003_SWAP_AFTER_DRAW` | same class | `eglSwapBuffers` within 1200 chars after the `onDrawFrame` call | The hook must run before the swap so the grayscale frame is what gets presented. |
 | `F003_SURFACE_CREATED` | same class | exactly one `invoke-virtual ...->onSurfaceCreated(GL10;EGLConfig;)V` | Used to reset the view to Normal when the preview context is created. |

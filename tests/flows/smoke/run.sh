@@ -26,13 +26,37 @@ PY
 # give the preview something to show: a Solid layer (bottom bar)
 adb shell input tap 551 2065; sleep 3; shot 03b_solid_dialog
 tap_text "^(add|create|ok|done|confirm|apply)$"; sleep 3; shot 03c_solid_added
-# F-003: grid popup -> Channel view section (own icon, switch row + Red/Green/Blue/Alpha rows)
+# F-003: grid popup -> ONE "Channel view" row -> dropdown (Normal/Red/Green/Blue/Alpha)
+px(){ python3 - "$O/$1.png" 540 700 >> "$O/steps.txt" <<'PY'
+import sys,struct,zlib
+# tiny PNG pixel reader (8-bit RGB/RGBA, non-interlaced) so the flow can assert grayscale without Pillow
+d=open(sys.argv[1],'rb').read(); x0,y0=int(sys.argv[2]),int(sys.argv[3]); p=8; idat=b''
+while p<len(d):
+    n,=struct.unpack('>I',d[p:p+4]); k=d[p+4:p+8]; c=d[p+8:p+8+n]; p+=12+n
+    if k==b'IHDR': w,h,bd,ct=struct.unpack('>IIBB',c[:10])
+    elif k==b'IDAT': idat+=c
+raw=zlib.decompress(idat); bpp=4 if ct==6 else 3; st=w*bpp; prev=bytearray(st); rows=[]; q=0
+for y in range(h):
+    f=raw[q]; line=bytearray(raw[q+1:q+1+st]); q+=1+st
+    for i in range(st):
+        a=line[i-bpp] if i>=bpp else 0; b=prev[i]; cc=prev[i-bpp] if i>=bpp else 0
+        if f==1: line[i]=(line[i]+a)&255
+        elif f==2: line[i]=(line[i]+b)&255
+        elif f==3: line[i]=(line[i]+((a+b)>>1))&255
+        elif f==4:
+            pa=abs(b-cc); pb=abs(a-cc); pc=abs(a+b-2*cc)
+            pr=a if pa<=pb and pa<=pc else (b if pb<=pc else cc)
+            line[i]=(line[i]+pr)&255
+    prev=line
+    if y==y0: print('PIXEL',sys.argv[1].split('/')[-1],tuple(line[x0*bpp:x0*bpp+3])); break
+PY
+}
 adb shell input tap 62 1179; sleep 3; shot 04_grid_popup
-tap_text "^Channel view"; sleep 2; shot 04b_channel_on
-tap_text "^Green channel"; sleep 2; shot 04c_channel_green
-tap_text "^Blue channel"; sleep 2; shot 04d_channel_blue
-tap_text "^Alpha channel"; sleep 2; shot 04e_channel_alpha
-tap_text "^Alpha channel"; sleep 2; shot 04f_channel_off
+tap_text "^Channel view"; sleep 2; shot 04b_dropdown_open
+tap_text "^Red( +✓)?$"; sleep 3; shot 04c_channel_red; px 04c_channel_red
+adb shell input tap 540 600; sleep 2; adb shell input tap 62 1179; sleep 3; tap_text "^Channel view"; sleep 2; tap_text "^Blue( +✓)?$"; sleep 3; shot 04d_channel_blue; px 04d_channel_blue
+adb shell input tap 540 600; sleep 2; adb shell input tap 62 1179; sleep 3; tap_text "^Channel view"; sleep 2; tap_text "^Alpha( +✓)?$"; sleep 3; shot 04e_channel_alpha; px 04e_channel_alpha
+adb shell input tap 540 600; sleep 2; adb shell input tap 62 1179; sleep 3; tap_text "^Channel view"; sleep 2; tap_text "^Normal( +✓)?$"; sleep 3; shot 04f_channel_normal; px 04f_channel_normal
 adb shell input tap 540 600; sleep 2; shot 05_after_dismiss
 # F-002: long-press Mark (1.6 s)
 adb shell input swipe 297 1179 297 1179 1600; sleep 3; shot 06_mark_longpress

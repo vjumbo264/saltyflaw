@@ -4,11 +4,14 @@
 Three small hooks, all pattern-based and anchored on unobfuscated framework names, never on
 obfuscated identifiers. Fails loudly with an anchor id; refuses to patch twice.
 
-  1. Grid & guides popup (a Jetpack Compose popup): a "Channel view" switch row is inserted before its
-     "Cells" row; its callback class (ChannelRowClick) is generated as smali.
+  1. Grid & guides popup (a Jetpack Compose popup): ONE "Channel view" row is inserted before its "Cells" row.
+     It is a copy of the popup's own switch-row composable with the switch removed (so no toggle is shown);
+     tapping it opens the dropdown (ChannelDropdown, own code). Its callback class is generated as smali.
   2. Preview render loop (the one class that calls Renderer.onDrawFrame(GL10) and then
      EGL14.eglSwapBuffers): call ChannelView.afterDraw() right after onDrawFrame.
   3. Same class: call ChannelView.reset() right after Renderer.onSurfaceCreated(GL10, EGLConfig).
+  4. The preview thread class constructor: ChannelRedraw.attach(this) so a channel change wakes the (on-demand)
+     preview render loop; without it nothing is redrawn until the next edit and the preview looks unchanged.
 
 The export thread calls neither hook, so exported video is never affected.
 """
@@ -115,14 +118,57 @@ def patch_compose_row(work: Path) -> str:
     ins = f"    invoke-static {{{comp}}}, {sect}->render({sig_comp(sig)})V\n\n"
     kit = discover_compose_kit(work, sig_comp(sig), f)
     icon = discover_icon_kit(work)
+    rowfn = clone_row_without_switch(work, sig)
     t = t[:cm.start()] + ins + t[cm.start():]
     f.write_text(t, encoding="utf-8")
     out = f.parent / "com/motionsalt/saltyflaw"
     out.mkdir(parents=True, exist_ok=True)
-    (out / "ChannelSection.smali").write_text(gen_section(kit, unit, icon['iv'], sig), encoding="utf-8")
+    (out / "ChannelSection.smali").write_text(gen_section(kit, unit, icon['iv'], rowfn), encoding="utf-8")
     (out / "ChannelRowClick.smali").write_text(gen_row_click(kit, cbtype, unit, work), encoding="utf-8")
     (out / "ChannelIcons.smali").write_text(gen_icons(icon, unit), encoding="utf-8")
-    return f"{f.name} (Channel view section before Cells, composer v{base + 5}, callback {cbtype})"
+    return f"{f.name} (Channel view dropdown row before Cells, composer v{base + 5}, callback {cbtype})"
+
+
+def clone_row_without_switch(work: Path, sig: str) -> str:
+    """Append a copy of the popup's switch-row composable, minus its switch, to the class that defines it.
+
+    `sig` is the call target found before the 'Cells' row, e.g. 'LrWL1s0;->YAIuae(Lzi2pkN;...)V'.
+    The copy (sfChannelRow) keeps the row layout, icon, title, subtitle and the whole-row toggleable
+    behaviour (tap anywhere), but drops (a) the trailing Switch visual (one call taking (Z, composer, I)) and
+    (b) the recomposition-scope registration that would re-invoke the ORIGINAL row (and bring the switch back).
+    Done at build time from the fresh decompile; nothing of the original is stored in the repo.
+    Returns the call target of the clone.
+    """
+    m = re.match(r"(L[\w$/]+;)->(\w+)\((.*)\)V$", sig)
+    if not m:
+        raise AnchorError("F003_ROW_SIG", f"cannot split row call target {sig}")
+    cls, name, args = m.groups()
+    cf = class_of(work, cls[1:-1])
+    if cf is None:
+        raise AnchorError("F003_ROW_CLASS", f"class {cls} not found")
+    ct = read(cf)
+    if "sfChannelRow" in ct:
+        raise AnchorError("F003_ALREADY_PATCHED", f"{cf.name} already has sfChannelRow")
+    mm = re.search(r"\.method public static final %s\(%s\)V\n.*?\.end method\n" % (re.escape(name), re.escape(args)), ct, re.S)
+    if not mm:
+        raise AnchorError("F003_ROW_BODY", f"body of {cls}->{name} not found")
+    body = mm.group(0).replace(f"static final {name}(", "static final sfChannelRow(", 1)
+    comp = re.escape(sig_comp(sig))
+    sw = list(re.finditer(r"\n    invoke-static \{[^}]*\}, L[\w$/]+;->\w+\(Z%sI\)V\n" % comp, body))
+    if len(sw) != 1:
+        raise AnchorError("F003_ROW_SWITCH", f"expected exactly one trailing switch call (Z,composer,I)V in {name}, found {len(sw)}")
+    body = body[:sw[0].start()] + "\n" + body[sw[0].end():]
+    puts = list(re.finditer(r"\n    iput-object (v\d+), (v\d+), L[\w$/]+;->\w+:L[\w$/]+;\n", body))
+    if not puts:
+        raise AnchorError("F003_ROW_SCOPE", f"recomposition-scope registration not found at the end of {name}")
+    last = puts[-1]
+    start = body.rfind(f"\n    if-eqz {last.group(2)}, :", 0, last.start())
+    region = body[start:last.end()] if start >= 0 else ""
+    if start < 0 or "new-instance" not in region or "return" in region or region.count("invoke-direct") != 1:
+        raise AnchorError("F003_ROW_SCOPE", f"unexpected shape of the scope registration at the end of {name}")
+    body = body[:start] + "\n" + body[last.end():]
+    cf.write_text(ct.rstrip("\n") + "\n\n# F-003: copy of the switch row without its switch\n" + body, encoding="utf-8")
+    return f"{cls}->sfChannelRow({args})V"
 
 
 def sig_comp(sig: str) -> str:
@@ -276,32 +322,34 @@ def gen_row_click(kit: dict, cbtype: str, unit, work: Path) -> str:
     return f""".class public final {cls}
 .super Ljava/lang/Object;
 .implements {cbtype}
+.implements Ljava/lang/Runnable;
 
+# F-003: row tap callback (opens the dropdown) and, as a Runnable, the refresh after a pick.
 .field private final state:{kit['ms']}
-.field private final row:I
 
-.method public constructor <init>({kit['ms']}I)V
+.method public constructor <init>({kit['ms']})V
     .locals 0
     invoke-direct {{p0}}, Ljava/lang/Object;-><init>()V
     iput-object p1, p0, {cls}->state:{kit['ms']}
-    iput p2, p0, {cls}->row:I
     return-void
 .end method
 
 .method public invoke(Ljava/lang/Object;)Ljava/lang/Object;
-    .locals 3
-    check-cast p1, Ljava/lang/Boolean;
-    invoke-virtual {{p1}}, Ljava/lang/Boolean;->booleanValue()Z
-    move-result v0
-    iget v1, p0, {cls}->row:I
-    invoke-static {{v1, v0}}, {ui}->select(IZ)I
-    move-result v1
-    invoke-static {{v1}}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
-    move-result-object v1
-    iget-object v2, p0, {cls}->state:{kit['ms']}
-    invoke-interface {{v2, v1}}, {kit['ms']}->setValue(Ljava/lang/Object;)V
+    .locals 1
+    invoke-static {{p0}}, {ui}->showDropdown(Ljava/lang/Runnable;)V
     sget-object v0, {unit[0]}->{unit[1]}:{unit[0]}
     return-object v0
+.end method
+
+.method public run()V
+    .locals 2
+    invoke-static {{}}, Lcom/motionsalt/saltyflaw/ChannelView;->getMode()I
+    move-result v0
+    invoke-static {{v0}}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
+    move-result-object v0
+    iget-object v1, p0, {cls}->state:{kit['ms']}
+    invoke-interface {{v1, v0}}, {kit['ms']}->setValue(Ljava/lang/Object;)V
+    return-void
 .end method
 """
 
@@ -313,34 +361,12 @@ def gen_section(k: dict, unit, iv: str, rowfn: str) -> str:
     row = "Lcom/motionsalt/saltyflaw/ChannelRowClick;"
     icons = "Lcom/motionsalt/saltyflaw/ChannelIcons;"
     comp = k["comp"]
-
-    def row_code(i: int, title: str, sub: str, checked: str) -> str:
-        return f"""
-    invoke-static {{}}, {icons}->get(){k['iv']}
-    move-result-object v2
-    const-string v3, "{title}"
-    {sub}
-    {checked}
-    new-instance v6, {row}
-    const/4 v7, 0x{i:x}
-    invoke-direct {{v6, v0, v7}}, {row}-><init>({k['ms']}I)V
-    move-object v7, p0
-    const/4 v8, 0x0
-    invoke-static/range {{v2 .. v8}}, {k['rowfn']}
-"""
-    head = row_code(0, "Channel view",
-                    f"invoke-static {{v1}}, {ui}->subtitle(I)Ljava/lang/String;\n    move-result-object v4",
-                    "if-eqz v1, :h_off\n    const/4 v5, 0x1\n    goto :h_go\n    :h_off\n    const/4 v5, 0x0\n    :h_go")
-    subs = ""
-    for i, name in enumerate(["Red channel", "Green channel", "Blue channel", "Alpha channel"], start=1):
-        subs += row_code(i, name, "const/4 v4, 0x0",
-                         f"const/4 v5, 0x0\n    const/4 v9, 0x{i:x}\n    if-ne v1, v9, :c{i}\n    const/4 v5, 0x1\n    :c{i}")
     return f""".class public final {sect}
 .super Ljava/lang/Object;
 
-# F-003: the "Channel view" block of the Grid & guides popup (header switch row + Red/Green/Blue/Alpha rows).
+# F-003: the single "Channel view" row of the Grid & guides popup (value line = active view; tap = dropdown).
 .method public static render({comp})V
-    .locals 11
+    .locals 10
     invoke-virtual {{p0}}, {comp}->{k['rem']}()Ljava/lang/Object;
     move-result-object v0
     sget-object v1, {k['ec']}->{k['ef']}:{k['et']}
@@ -359,20 +385,17 @@ def gen_section(k: dict, unit, iv: str, rowfn: str) -> str:
     check-cast v1, Ljava/lang/Integer;
     invoke-virtual {{v1}}, Ljava/lang/Integer;->intValue()I
     move-result v1
-{head}
-    if-eqz v1, :off
-    const v9, 0x5a17c0de
-    invoke-virtual {{p0, v9}}, {comp}->{k['gs']}(I)V
-{subs}
-    const/4 v9, 0x0
-    invoke-virtual {{p0, v9}}, {comp}->{k['ge']}(Z)V
-    goto :done
-    :off
-    const v9, 0x5a17c0df
-    invoke-virtual {{p0, v9}}, {comp}->{k['gs']}(I)V
-    const/4 v9, 0x0
-    invoke-virtual {{p0, v9}}, {comp}->{k['ge']}(Z)V
-    :done
+    invoke-static {{}}, {icons}->get(){k['iv']}
+    move-result-object v2
+    const-string v3, "Channel view"
+    invoke-static {{v1}}, {ui}->subtitle(I)Ljava/lang/String;
+    move-result-object v4
+    const/4 v5, 0x0
+    new-instance v6, {row}
+    invoke-direct {{v6, v0}}, {row}-><init>({k['ms']})V
+    move-object v7, p0
+    const/4 v8, 0x0
+    invoke-static/range {{v2 .. v8}}, {k['rowfn']}
     return-void
 .end method
 """
@@ -422,8 +445,88 @@ def patch_preview(work: Path) -> str:
                           f"expected one onSurfaceCreated call in {f.name}, found {len(created)}")
     c = created[0]
     t = t[:c.end()] + f"\n\n{c.group(1)}invoke-static {{}}, {CV}->reset()V" + t[c.end():]
+    # ---- redraw hook: the loop waits for a "render requested" flag, so a channel change must set it
+    loop_cls = "L" + str(f.relative_to(next(p for p in f.parents if p.name.startswith("smali")))).replace(".smali", "") + ";"
+    lock, flag = discover_render_flag(work, loop_cls)
+    ctor = re.search(r"(\.method public constructor <init>\([^)]*\)V\n.*?)(\n    return-void\n\.end method)", t, re.S)
+    if not ctor or "Ljava/lang/Thread;-><init>" not in ctor.group(1):
+        raise AnchorError("F003_LOOP_CTOR", f"Thread constructor of {f.name} not found")
+    t = t[:ctor.end(1)] + f"\n\n    invoke-static {{p0}}, Lcom/motionsalt/saltyflaw/ChannelRedraw;->attach(Ljava/lang/Thread;)V" + t[ctor.end(1):]
     f.write_text(t, encoding="utf-8")
+    out = f.parent / "com/motionsalt/saltyflaw"
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "ChannelRedraw.smali").write_text(gen_redraw(loop_cls, lock, flag), encoding="utf-8")
     return f.name
+
+
+def discover_render_flag(work: Path, loop_cls: str):
+    """Find (lock field, requested-flag field) of the preview thread by the shape of the app's own requestRender code:
+    synchronized(lock) { flag = true; lock.notifyAll() }."""
+    c = re.escape(loop_cls)
+    pat = re.compile(
+        r"iget-object (\w+), (\w+), %s->(\w+):Ljava/lang/Object;\s+monitor-enter \1\s+:try_start_\w+\s+"
+        r"iput-boolean (\w+), \2, %s->(\w+):Z\s+iget-object [^\n]*->\3:Ljava/lang/Object;\s+"
+        r"invoke-virtual \{[^}]*\}, Ljava/lang/Object;->notifyAll\(\)V" % (c, c))
+    from collections import Counter
+    cnt = Counter()
+    for sf in smali_files(work):
+        s = read(sf)
+        if loop_cls not in s:
+            continue
+        for m in pat.finditer(s):
+            cnt[(m.group(3), m.group(5))] += 1
+    if not cnt:
+        raise AnchorError("F003_REDRAW_FLAG", "requestRender shape (synchronized{flag=true; notifyAll}) on the preview thread not found")
+    return cnt.most_common(1)[0][0]
+
+
+def gen_redraw(loop_cls: str, lock: str, flag: str) -> str:
+    cls = "Lcom/motionsalt/saltyflaw/ChannelRedraw;"
+    return f""".class public final {cls}
+.super Ljava/lang/Object;
+.implements Ljava/lang/Runnable;
+
+# F-003: wakes the preview render thread after a channel view change (same as the app's own requestRender).
+.field private final loop:{loop_cls}
+
+.method private constructor <init>({loop_cls})V
+    .locals 0
+    invoke-direct {{p0}}, Ljava/lang/Object;-><init>()V
+    iput-object p1, p0, {cls}->loop:{loop_cls}
+    return-void
+.end method
+
+.method public static attach(Ljava/lang/Thread;)V
+    .locals 2
+    instance-of v0, p0, {loop_cls}
+    if-eqz v0, :done
+    check-cast p0, {loop_cls}
+    new-instance v0, {cls}
+    invoke-direct {{v0, p0}}, {cls}-><init>({loop_cls})V
+    invoke-static {{v0}}, Lcom/motionsalt/saltyflaw/ChannelView;->setRedraw(Ljava/lang/Runnable;)V
+    :done
+    return-void
+.end method
+
+.method public run()V
+    .locals 3
+    iget-object v0, p0, {cls}->loop:{loop_cls}
+    iget-object v1, v0, {loop_cls}->{lock}:Ljava/lang/Object;
+    monitor-enter v1
+    :try_start
+    const/4 v2, 0x1
+    iput-boolean v2, v0, {loop_cls}->{flag}:Z
+    invoke-virtual {{v1}}, Ljava/lang/Object;->notifyAll()V
+    :try_end
+    .catchall {{:try_start .. :try_end}} :handler
+    monitor-exit v1
+    return-void
+    :handler
+    move-exception v0
+    monitor-exit v1
+    throw v0
+.end method
+"""
 
 
 def main() -> None:

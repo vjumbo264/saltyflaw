@@ -47,6 +47,14 @@ public final class UiHooks {
 
     private UiHooks() {}
 
+    /** Foreground activity last seen by the touch hook (null before the first touch). */
+    public static Activity lastActivity() { return act; }
+
+    /** Raw screen position of the last ACTION_DOWN, used to place the channel view dropdown at the tapped row. */
+    public static float lastDownX() { return downX; }
+
+    public static float lastDownY() { return downY; }
+
     /** Called first thing in Activity.dispatchTouchEvent. Returns true when the event is consumed. */
     public static boolean dispatch(Activity a, MotionEvent e) {
         try {

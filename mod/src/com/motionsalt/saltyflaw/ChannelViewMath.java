@@ -45,19 +45,6 @@ public final class ChannelViewMath {
 
     private ChannelViewMath() {}
 
-    /**
-     * Mode chosen by a popup switch row. Rows: 0 = header, 1..4 = Red, Green, Blue, Alpha.
-     * Off (any row) -> Normal; header on -> {@code lastChannel} (Red if none); channel row on -> that channel.
-     */
-    public static int modeForRow(int row, boolean on, int lastChannel) {
-        if (!on) return NORMAL;
-        if (row <= 0) {
-            int m = clampMode(lastChannel);
-            return m == NORMAL ? RED : m;
-        }
-        return clampMode(row);
-    }
-
     public static int clampMode(int mode) {
         return (mode < NORMAL || mode >= COUNT) ? NORMAL : mode;
     }
