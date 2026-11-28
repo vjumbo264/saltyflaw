@@ -1,0 +1,25 @@
+name: Probe runners (KVM / CPU)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - name: Probe
+        run: |
+          echo "uname: $(uname -m) / $(uname -r)"; nproc; free -m | head -2
+          echo "--- /dev/kvm:"; ls -l /dev/kvm 2>&1 || true
+          echo "--- cpu flags (virt):"; grep -m1 -oE "vmx|svm" /proc/cpuinfo || echo "no vmx/svm in cpuinfo"
+          lscpu | grep -E "Model name|Architecture|Hypervisor|Virtualization" || true
+          echo "--- android sdk:"; ls "${ANDROID_HOME:-/usr/local/lib/android/sdk}" 2>&1 | head; ls "${ANDROID_HOME:-/usr/local/lib/android/sdk}/system-images" 2>&1 | head
+          echo "--- try enabling kvm (x86 udev rule):"
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules >/dev/null || true
+          sudo udevadm control --reload-rules 2>&1 | tail -1 || true; sudo udevadm trigger --name-match=kvm 2>&1 | tail -1 || true
+          ls -l /dev/kvm 2>&1 || true
