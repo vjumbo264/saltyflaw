@@ -123,7 +123,16 @@ jobs:
           SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: |
           echo "${SIGNING_KEYSTORE_BASE64}" | base64 --decode > /tmp/saltyflaw.jks
-          python3 scripts/build_apk.py             --work-dir /tmp/work-app             --repo-root "$PWD"             --out-dir /tmp/out-apks             --apktool-jar "/tmp/apktool/apktool_${APKTOOL_VERSION}.jar"             --android-jar "${ANDROID_HOME}/platforms/${ANDROID_PLATFORM}/android.jar"             --d8-bin "${ANDROID_HOME}/build-tools/${BUILD_TOOLS_VERSION}/d8"             --zipalign-bin "${ANDROID_HOME}/build-tools/${BUILD_TOOLS_VERSION}/zipalign"             --apksigner-bin "${ANDROID_HOME}/build-tools/${BUILD_TOOLS_VERSION}/apksigner"             --version-name "${VERSION_NAME}"             --keystore /tmp/saltyflaw.jks             --store-pass "${SIGNING_STORE_PASSWORD}"             --key-alias "${SIGNING_KEY_ALIAS}"             --key-pass "${SIGNING_KEY_PASSWORD}"
+          set +e
+          python3 scripts/build_apk.py             --work-dir /tmp/work-app             --repo-root "$PWD"             --out-dir /tmp/out-apks             --apktool-jar "/tmp/apktool/apktool_${APKTOOL_VERSION}.jar"             --android-jar "${ANDROID_HOME}/platforms/${ANDROID_PLATFORM}/android.jar"             --d8-bin "${ANDROID_HOME}/build-tools/${BUILD_TOOLS_VERSION}/d8"             --zipalign-bin "${ANDROID_HOME}/build-tools/${BUILD_TOOLS_VERSION}/zipalign"             --apksigner-bin "${ANDROID_HOME}/build-tools/${BUILD_TOOLS_VERSION}/apksigner"             --version-name "${VERSION_NAME}"             --keystore /tmp/saltyflaw.jks             --store-pass "${SIGNING_STORE_PASSWORD}"             --key-alias "${SIGNING_KEY_ALIAS}"             --key-pass "${SIGNING_KEY_PASSWORD}" 2>&1 | tee /tmp/build.log
+          rc=${PIPESTATUS[0]}
+          if [ $rc -ne 0 ]; then
+            tail -n 80 /tmp/build.log | sed -e "s|${SIGNING_STORE_PASSWORD}|***|g" -e "s|${SIGNING_KEY_PASSWORD}|***|g" -e "s|${SIGNING_KEY_ALIAS}|***|g" > /tmp/build-tail.log
+            git config user.name ci; git config user.email ci@example.invalid
+            git checkout --orphan ci-log -q; git rm -rf -q . ; cp /tmp/build-tail.log build.log; git add build.log
+            git commit -qm "build log ${GITHUB_SHA}"; git push -q -f origin ci-log
+            rm -f /tmp/saltyflaw.jks; exit 1
+          fi
           rm -f /tmp/saltyflaw.jks
 
       - name: Run APK smoke verification
