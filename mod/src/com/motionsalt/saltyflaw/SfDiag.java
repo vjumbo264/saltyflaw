@@ -11,13 +11,14 @@ public final class SfDiag {
         try {
             synchronized (SEEN) {
                 if (SEEN.size() > 300) return;
+                if (SpanStore.isEmpty()) return; // only log draws that happen AFTER a span exists (the viewport redraw we care about)
                 Integer c = SEEN.get(name); int n = c == null ? 0 : c;
-                if (n >= 40) return;
+                if (n >= 12) return;
                 SEEN.put(name, n + 1);
             }
             StringBuilder sb = new StringBuilder("DIAG draws-text ").append(name).append(" thread=").append(Thread.currentThread().getName()).append(" stack:");
             StackTraceElement[] st = new Throwable().getStackTrace();
-            for (int i = 1; i < st.length && i < 16; i++) sb.append(" < ").append(st[i].getClassName()).append('.').append(st[i].getMethodName());
+            for (int i = 1; i < st.length && i < 40; i++) sb.append(" < ").append(st[i].getClassName()).append('.').append(st[i].getMethodName());
             SfLog.i(sb.toString());
         } catch (Throwable t) { /* ignore */ }
     }

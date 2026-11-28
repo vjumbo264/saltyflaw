@@ -307,3 +307,7 @@ Append-only engineering notebook. Newest entries at the bottom. Never delete old
 - main-33 DIAG output identical to main-32. Screenshot 16: preview text still all white after Fill=yellow on highlight 16-21.
 - Hypothesis (UNCONFIRMED): preview text is Compose text drawn via `AFqQh.l5z18uwsb` (Layout.draw wrapper; stack AFqQh < E60e8O < HhKgX (Compose paragraph) < lB2AP7DWq). It fired once early for a UI label and SfDiag logged it only once. Fix diag: allow 40 logs per method, 16-frame stacks, then correlate timestamps with flow steps. If confirmed, spans must be applied at the Compose AnnotatedString/Paragraph level, not in a Canvas glyph hook.
 - Text model DuKQPd: color = field cXGPd (J), strokeColor = JRlVn4f (J), text = fzZ6OQ2f, fontSize v1mQyGQ4 (F). Readers of cXGPd: WHNQv, Gknxw5QGN, t01, D0ZQJg0mw, LbnjhuuwC, m6ot1c7z, f7rngDW (all huge merged classes).
+
+### 2026-11-28T22:20:00Z — Session 13: emulator main-34 (sf.46): Compose text paint `AFqQh.l5z18uwsb` is drawn many times (startup used the 40-call cap)
+- Only Lt8ti8E.fzZ6OQ2f and LAFqQh.l5z18uwsb ever appear; nothing else draws text. F004 sel/copy logs work (selection 0-12 typed, copy range=none because flow typed differently this run).
+- Change: SfDiag now logs ONLY after SpanStore has a span (so only redraws caused by the yellow change), 12 per method, 40-frame stacks. Intent: see who redraws the viewport text after the span is stored.
