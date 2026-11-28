@@ -258,3 +258,9 @@ Append-only engineering notebook. Newest entries at the bottom. Never delete old
 
 ### 2026-11-28T22:30:00Z — Session 11: build.yml failing on HEAD since af29dc0 (javac, not tests)
 - Cause (from ci-log branch javac.log; Actions log blobs are not reachable from the chat sandbox, but the workflow pushes javac.log to branch `ci-log` on failure — read it with `git show origin/ci-log:javac.log`): `StyleScopeTests` calls `StyleCopyHook.scaleSizes` which was package-private. Fix: made it public. Releases stalled at v1.0.35 because of this; emulator runs tested that older release APK, not HEAD.
+
+### 2026-11-28T22:50:00Z — Session 11: emulator main-26 (APK sf.38, HEAD build fixed) — F-004 not yet scoped
+- Build 3973e1f passed, release v1.0.38. Emulator flow f004 ran with no crash (sf_log shows only the usual scan lines).
+- Result: after typing "Hello World", selecting "World" (Shift+Left x5), closing the bar and tapping Fill=yellow on the Style tab (16_fill_yellow.png), the WHOLE text "Keyflaw TeHello World" turned yellow. So the Fill row's setter is not routed through StyleCopyHook (consistent with earlier note: colour setter not traced), and/or the tracker lost the range when the bar closed. Evidence: emulator/main-26/smoke/ in the private ref repo.
+- Next: trace the Fill swatch onClick -> setter in the Style tab decompile; hook it like font (e1DE3X); log SelectionTracker range at that moment to tell which of the two causes it is.
+- Tooling note: Actions job logs cannot be downloaded from the chat sandbox (blob host blocked), use the `ci-log` branch (javac) and the private ref repo `emulator/` folder instead.

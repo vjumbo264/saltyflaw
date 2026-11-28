@@ -67,7 +67,7 @@
     "F-002"
   ],
   "next_steps": [
-    "F-004: verify step 1 on emulator; then font family, project persistence, export check",
+    "F-004: recon Fill/colour setter (Style tab) and route via TextSpans when SelectionTracker has a partial range; then font family, size mixed display, persistence, export check",
     "F-005 true radial explosion",
     "F-001 MSPACK (last)",
     "phone confirmations F-002/F-003/F-005"
@@ -112,6 +112,6 @@
       "SIGNING_STORE_PASSWORD"
     ]
   },
-  "last_updated": "2026-11-28T15:41:28Z",
-  "last_session_note": "Session 10: F-004 redesign logged; starting recon of text editor selection + colour/size/weight setters."
+  "last_updated": "2026-11-28T20:04:27Z",
+  "last_session_note": "Session 11: fixed build (scaleSizes public), release v1.0.38 out. Emulator main-26 on sf.38: no crash, but Fill=yellow after closing the editor recoloured the WHOLE text (selection not scoped). Colour setter still not hooked; next = recon colour setter (Style tab Fill row) and route through StyleCopyHook."
 }
