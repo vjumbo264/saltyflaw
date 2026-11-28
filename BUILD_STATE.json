@@ -3,27 +3,33 @@
   "repo": "vjumbo264/saltyflaw",
   "goal": "Personal mod of the KeyFlaw Android editor with five requested features, no loss of existing behaviour",
   "status": "in_progress",
-  "current_phase": "F-000",
+  "current_phase": "F-002",
   "phases": [
     {
       "id": "F-000",
       "name": "Foundation, baseline build and branding",
+      "status": "done",
+      "notes": "CI build v1.0.3 and rebase.yml 1.6.0-selftest passed"
+    },
+    {
+      "id": "F-002",
+      "name": "Marker color selection via long-press",
       "status": "in_progress",
-      "notes": "Repo scaffolded, original APK downloaded"
+      "notes": "Inspecting marker model, toggle buttons, and color picker"
     }
   ],
   "queue": [
     {
       "id": "F-000",
       "title": "Foundation, baseline build and branding",
-      "status": "in_progress",
-      "notes": "Repo initialized with icon sources and placeholder"
+      "status": "done",
+      "notes": "Verified via build.yml (v1.0.3) and rebase.yml (1.6.0-selftest)"
     },
     {
       "id": "F-002",
       "title": "Marker color selection via long-press",
-      "status": "pending",
-      "notes": ""
+      "status": "in_progress",
+      "notes": "Inspecting marker UI and serialization anchors"
     },
     {
       "id": "F-003",
@@ -50,7 +56,9 @@
       "notes": ""
     }
   ],
-  "completed": [],
+  "completed": [
+    "F-000"
+  ],
   "next_steps": [
     "Verify GitHub Actions build.yml and rebase.yml self-test pass for F-000",
     "Implement F-002 (Marker color selection via long-press)",
@@ -83,8 +91,10 @@
     "license_summary": "Bundled assets/depth uses Apache 2.0 (Depth Anything V2) and MIT (MiDaS v2.1); KeyFlaw proprietary bytecode has no bundled OSS license \u2014 keep repository private."
   },
   "deployment": {
-    "urls": [],
-    "release_tag": "",
+    "urls": [
+      "https://github.com/vjumbo264/saltyflaw/releases/tag/v1.0.3"
+    ],
+    "release_tag": "v1.0.3",
     "secrets_expected": [
       "SIGNING_KEYSTORE_BASE64",
       "SIGNING_STORE_PASSWORD",
@@ -92,6 +102,6 @@
       "SIGNING_KEY_PASSWORD"
     ]
   },
-  "last_updated": "2026-11-28T08:15:31Z",
-  "last_session_note": "Completed F-000 patcher, mod branding, docs, and GitHub Actions workflows (build.yml, rebase.yml); pushing for CI build & rebase verification"
+  "last_updated": "2026-11-28T08:21:18Z",
+  "last_session_note": "F-000 completed and verified: build.yml released v1.0.3 (universal + arm64-v8a + armeabi-v7a) and rebase.yml self-test passed cleanly; starting F-002."
 }
