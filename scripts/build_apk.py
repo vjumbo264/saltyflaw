@@ -85,10 +85,37 @@ def main() -> None:
     while (args.work_dir / f"smali_classes{n}").exists():
         n += 1
     smali_out = args.work_dir / f"smali_classes{n}"
+    helper_dir = tmp_build / "helper"
+    helper_dir.mkdir()
+    helper_java = helper_dir / "DexToSmali.java"
+    helper_java.write_text(
+        """import com.android.tools.smali.baksmali.Baksmali;
+import com.android.tools.smali.baksmali.BaksmaliOptions;
+import com.android.tools.smali.dexlib2.DexFileFactory;
+import com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile;
+import com.android.tools.smali.dexlib2.iface.MultiDexContainer;
+import java.io.File;
+
+public final class DexToSmali {
+    public static void main(String[] args) throws Exception {
+        File dexFile = new File(args[0]);
+        File outDir = new File(args[1]);
+        MultiDexContainer container =
+                DexFileFactory.loadDexContainer(dexFile, null);
+        BaksmaliOptions opts = new BaksmaliOptions();
+        for (Object nameObj : container.getDexEntryNames()) {
+            DexBackedDexFile df = container.getEntry((String) nameObj).getDexFile();
+            Baksmali.disassembleDexFile(df, outDir, 2, opts);
+        }
+    }
+}
+""",
+        encoding="utf-8",
+    )
+    run(["javac", "--release", "11", "-cp", str(args.apktool_jar), "-d", str(helper_dir), str(helper_java)])
     run([
-        "java", "-cp", str(args.apktool_jar),
-        "com.android.tools.smali.baksmali.Main",
-        "d", str(mod_dex), "-o", str(smali_out),
+        "java", "-cp", f"{helper_dir}:{args.apktool_jar}",
+        "DexToSmali", str(mod_dex), str(smali_out),
     ])
 
     unsigned_univ = tmp_build / "universal-unsigned.apk"
