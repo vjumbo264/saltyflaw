@@ -35,6 +35,8 @@ final class StyleScopeTests {
         check(!StyleCopyHook.end(t, 40f, YELLOW, null, "Arial"), "full highlight applies to layer");
         // collapsed cursor = whole layer
         SelectionTracker.onValue(t, range(4, 4));
+        check(SelectionTracker.range(t) != null, "collapsed cursor keeps the last highlight");
+        SelectionTracker.clear(t);
         StyleCopyHook.begin(t, 40f, RED, null, "Arial");
         check(!StyleCopyHook.end(t, 40f, YELLOW, null, "Arial"), "no highlight applies to layer");
         // text edit (text differs) is never diverted

@@ -22,9 +22,17 @@ public final class SelectionTracker {
             String text = annotated == null ? null : annotated.toString();
             if (text == null || text.length() == 0) return;
             int s = (int) (packed >>> 32), e = (int) packed;
-            synchronized (LAST) { LAST.put(text, new long[] {s, e}); }
+            if (s == e) return; // a collapsed cursor (e.g. the editor closing) must not erase the last highlight
+            synchronized (LAST) { LAST.put(text, new long[] {s, e, System.currentTimeMillis()}); }
         } catch (Throwable t) { /* ignore */ }
     }
+
+    /** Forget the remembered highlight of this text (cursor placed deliberately, layer deselected, ...). */
+    public static void clear(String text) {
+        try { synchronized (LAST) { LAST.remove(text); } } catch (Throwable t) { /* ignore */ }
+    }
+
+    private static final long TTL_MS = 10L * 60L * 1000L; // a forgotten highlight must not scope styling forever
 
     /** Returns {start,end} (start<end) of the last known highlight of exactly this text, or null. */
     public static int[] range(String text) {
@@ -33,6 +41,7 @@ public final class SelectionTracker {
             long[] v;
             synchronized (LAST) { v = LAST.get(text); }
             if (v == null) return null;
+            if (System.currentTimeMillis() - v[2] > TTL_MS) { clear(text); return null; }
             int a = Math.min((int) v[0], (int) v[1]), b = Math.max((int) v[0], (int) v[1]);
             a = Math.max(0, a); b = Math.min(text.length(), b);
             return b > a ? new int[] {a, b} : null;
