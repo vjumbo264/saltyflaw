@@ -174,7 +174,7 @@ def gen_smali(d: dict) -> str:
 .end method
 
 .method public final invoke(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
-    .locals 9
+    .locals 12
     check-cast p1, Ljava/lang/Long;
     invoke-virtual {{p1}}, Ljava/lang/Long;->longValue()J
     move-result-wide v0
@@ -186,8 +186,10 @@ def gen_smali(d: dict) -> str:
 {props}    invoke-static {{v4}}, {cls}->{d["base_m"]}(Ljava/util/Set;){spec}
     move-result-object v4
     :try_start
-{"".join(put(k, v) for k, v in vals)}{wig_call}    const/4 v8, 0x0
-    invoke-static {{v4, v0, v1, v2, v3, v8}}, {cls}->{d["sweep_m"]}({spec}JJZ){spec}
+{"".join(put(k, v) for k, v in vals)}{wig_call}    move-wide v5, v0
+    move-wide v7, v2
+    const/4 v9, 0x0
+    invoke-static/range {{v4 .. v9}}, {cls}->{d["sweep_m"]}({spec}JJZ){spec}
     move-result-object v4
     :try_end
     .catch Ljava/lang/Throwable; {{:try_start .. :try_end}} :fail
