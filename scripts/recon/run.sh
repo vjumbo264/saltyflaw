@@ -1,8 +1,12 @@
 #!/bin/bash
 A=$1; O=$2
-for k in '"Flow"' 'fontFamily' 'textAnimation' 'animationType' 'letterSpacing' 'outlineWidth' 'strokeWidth' 'text_layer' 'TextLayer' 'textColor' 'typeface' 'Typeface' 'Explosion' 'explode' 'Spannable' 'SpannableString' 'TextField' 'BasicTextField'; do
-  echo "== $k"; grep -rIl --include=*.smali -F -- "$k" "$A"/smali* | sed "s#$A/##" | head -15
-done > "$O/keyword_files.txt"
-grep -rIhn --include=*.smali 'const-string.*"\(Flow\|flow\|Wave\|Typewriter\|Fade\|Slide\|Bounce\)[^"]*"' "$A"/smali* | sort | uniq -c | sort -rn | head -40 > "$O/anim_strings.txt"
-grep -n -i "flow\|animation\|font\|text_" "$A/res/values/strings.xml" | head -80 > "$O/res_strings.txt"
-grep -rIl --include=*.json -i "flow" "$A/assets" 2>/dev/null | head > "$O/asset_json.txt"
+for k in '"Pinch to zoom"' '"Zoom and pan with two fingers"' '"Hairline"' '"Grid &amp; guides' '"Grid & guides' '"Mark"' '"Cells"'; do
+  echo "== $k"; grep -rIl --include=*.smali -F -- "$k" "$A"/smali* | sed "s#$A/##"
+done > "$O/ui_files.txt"
+grep -n -i "pinch\|grid_guides\|\"mark\"\|Mark$" "$A/res/values/strings.xml" | head -20 > "$O/res.txt"
+for f in $(grep -rIl --include=*.smali -F '"Pinch to zoom"' "$A"/smali*); do
+  b=$(basename $f .smali); wc -l $f >> "$O/sizes.txt"
+  grep -n '^\.class\|^\.method\|^\.implements' $f | head -40 > "$O/outline_$b.txt"
+  grep -n 'const-string' $f | head -60 > "$O/strings_$b.txt"
+done
+for f in $(grep -rIl --include=*.smali -F '"Mark"' "$A"/smali* | head -6); do b=$(basename $f .smali); grep -n -B3 -A3 -F '"Mark"' $f | head -50 > "$O/mark_$b.txt"; done
