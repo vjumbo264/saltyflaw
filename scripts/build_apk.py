@@ -16,11 +16,16 @@ def run(cmd: list[str]) -> None:
     subprocess.run(cmd, check=True)
 
 
-def split_abi_apk(universal_apk: Path, keep_abi: str, out_apk: Path) -> None:
+def repack_apk(universal_apk: Path, keep_abi: str | None, out_apk: Path) -> None:
+    """Copy APK entries with AndroidManifest.xml and resources.arsc first and no data-descriptor flags."""
+    priority = {"AndroidManifest.xml": 0, "resources.arsc": 1}
     with zipfile.ZipFile(universal_apk, "r") as zin, zipfile.ZipFile(out_apk, "w") as zout:
-        for info in zin.infolist():
-            if info.filename.startswith("lib/") and not info.filename.startswith(f"lib/{keep_abi}/"):
-                continue
+        entries = [
+            info for info in zin.infolist()
+            if not (keep_abi and info.filename.startswith("lib/") and not info.filename.startswith(f"lib/{keep_abi}/"))
+        ]
+        entries.sort(key=lambda i: (priority.get(i.filename, 2), i.filename))
+        for info in entries:
             data = zin.read(info.filename)
             zi = zipfile.ZipInfo(info.filename, date_time=info.date_time)
             zi.compress_type = info.compress_type
@@ -128,10 +133,12 @@ public final class DexToSmali {
     lib_dir = args.work_dir / "lib"
     abis = sorted([p.name for p in lib_dir.iterdir() if p.is_dir()]) if lib_dir.exists() else []
 
-    targets = [("universal", unsigned_univ)]
+    univ_norm = tmp_build / "universal-norm-unsigned.apk"
+    repack_apk(unsigned_univ, None, univ_norm)
+    targets = [("universal", univ_norm)]
     for abi in abis:
         abi_unsigned = tmp_build / f"{abi}-unsigned.apk"
-        split_abi_apk(unsigned_univ, abi, abi_unsigned)
+        repack_apk(unsigned_univ, abi, abi_unsigned)
         targets.append((abi, abi_unsigned))
 
     for label, src_apk in targets:

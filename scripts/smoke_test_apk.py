@@ -29,6 +29,7 @@ def main() -> None:
     parser.add_argument("--repo-root", required=True, type=Path)
     parser.add_argument("--aapt2-bin", required=True, type=Path)
     parser.add_argument("--apksigner-bin", required=True, type=Path)
+    parser.add_argument("--zipalign-bin", type=Path, default=None)
     parser.add_argument("--expected-version-name", required=True)
     parser.add_argument("--expected-version-code", required=True, type=int)
     parser.add_argument("--expected-markers", nargs="*", default=[])
@@ -43,6 +44,8 @@ def main() -> None:
     cert_sha256s = set()
     for apk in apks:
         print(f"=== Smoke testing {apk.name} ===")
+        if args.zipalign_bin is not None:
+            run_out([str(args.zipalign_bin), "-c", "-p", "4", str(apk)])
         verify_out = run_out([str(args.apksigner_bin), "verify", "--print-certs", "-v", str(apk)])
         m_sha = re.search(r"Signer #1 certificate SHA-256 digest:\s*([0-9a-fA-F]+)", verify_out)
         if not m_sha:

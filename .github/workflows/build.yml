@@ -111,7 +111,7 @@ jobs:
 
       - name: Run APK smoke verification
         run: |
-          python3 scripts/smoke_test_apk.py             --apk-dir /tmp/out-apks             --repo-root "$PWD"             --aapt2-bin "${ANDROID_HOME}/build-tools/${BUILD_TOOLS_VERSION}/aapt2"             --apksigner-bin "${ANDROID_HOME}/build-tools/${BUILD_TOOLS_VERSION}/apksigner"             --expected-version-name "${VERSION_NAME}"             --expected-version-code "${VERSION_CODE}"
+          python3 scripts/smoke_test_apk.py             --apk-dir /tmp/out-apks             --repo-root "$PWD"             --aapt2-bin "${ANDROID_HOME}/build-tools/${BUILD_TOOLS_VERSION}/aapt2"             --apksigner-bin "${ANDROID_HOME}/build-tools/${BUILD_TOOLS_VERSION}/apksigner"             --zipalign-bin "${ANDROID_HOME}/build-tools/${BUILD_TOOLS_VERSION}/zipalign"             --expected-version-name "${VERSION_NAME}"             --expected-version-code "${VERSION_CODE}"
 
       - name: Publish GitHub Release
         env:
