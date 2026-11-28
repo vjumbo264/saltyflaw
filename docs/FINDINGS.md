@@ -271,3 +271,6 @@ Append-only engineering notebook. Newest entries at the bottom. Never delete old
 
 ### 2026-11-28T23:50:00Z — Session 11: emulator main-27 (sf.39) FLOW WAS WRONG, not necessarily the hook
 - 13_selected.png shows "World" only UNDERLINED (IME composing region), no selection highlight/handles. adb `keycombination SHIFT_LEFT DPAD_LEFT` did not select. So the f004 flow never produced a real selection; yellow-on-everything is the expected no-selection behaviour. Flow changed to a long-press on the word (real px 402,1434). Added SfLog diagnostics ("F004 sel a-b", "F004 copy range=... colorChanged=...") so sf_log.txt shows what the tracker saw.
+
+### 2026-11-28T00:10:00Z — Session 11: emulator main-28 (sf.40): selection + routing WORK, preview does not show it
+- Log: `F004 sel 16-21` recorded, collapsed `21-21` ignored when the bar closed, Fill change logged `copy range=16-21 colorChanged=true`. Screenshot 16: whole text NO LONGER yellow (change diverted into a span) but "World" is not yellow either, so the span is stored but not drawn: either the renderer hook is not hit on the preview path, or the preview is not invalidated because the diverted copy returns the OLD model (no state change -> no recomposition/redraw). Added `F004 render` log (first 6 hits) and flow steps 17/18 (tab switch) to tell which.

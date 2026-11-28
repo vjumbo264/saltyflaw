@@ -12,6 +12,8 @@ public final class TextSpanHook {
     private static final class Entry { int base, applied; }
     private static final WeakHashMap<Paint, Entry> SEEN = new WeakHashMap<Paint, Entry>();
 
+    private static int logged;
+
     private TextSpanHook() {}
 
     public static void apply(CharSequence text, int index, Paint paint) {
@@ -19,6 +21,7 @@ public final class TextSpanHook {
             if (SpanStore.isEmpty() || paint == null || text == null) return;
             if (paint.getStyle() != Paint.Style.FILL) return;
             TextSpans.Span st = SpanStore.get(text.toString()).styleAt(index);
+            if (st != null && logged < 6) { logged++; SfLog.i("F004 render idx=" + index + " span color=" + st.color); }
             synchronized (SEEN) {
                 int cur = paint.getColor();
                 Entry e = SEEN.get(paint);
