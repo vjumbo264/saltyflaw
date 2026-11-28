@@ -32,7 +32,7 @@ jobs:
           profile: pixel_5
           disable-animations: true
           emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
-          script: bash tests/flows/smoke/run.sh "$(ls /tmp/apk/*.apk | head -1)" /tmp/out/smoke
+          script: bash tests/flows/$(cat tests/flows/ACTIVE 2>/dev/null || echo smoke)/run.sh "$(ls /tmp/apk/*.apk | head -1)" /tmp/out/smoke
       - name: Push output to PRIVATE reference repo
         if: always()
         env:
