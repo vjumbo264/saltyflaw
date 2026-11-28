@@ -1,8 +1,14 @@
 #!/bin/bash
 A=$1; O=$2
-for k in '"Flow"' 'fontFamily' 'textAnimation' 'animationType' 'letterSpacing' 'outlineWidth' 'strokeWidth' 'text_layer' 'TextLayer' 'textColor' 'typeface' 'Typeface' 'Explosion' 'explode' 'Spannable' 'SpannableString' 'TextField' 'BasicTextField'; do
-  echo "== $k"; grep -rIl --include=*.smali -F -- "$k" "$A"/smali* | sed "s#$A/##" | head -15
-done > "$O/keyword_files.txt"
-grep -rIhn --include=*.smali 'const-string.*"\(Flow\|flow\|Wave\|Typewriter\|Fade\|Slide\|Bounce\)[^"]*"' "$A"/smali* | sort | uniq -c | sort -rn | head -40 > "$O/anim_strings.txt"
-grep -n -i "flow\|animation\|font\|text_" "$A/res/values/strings.xml" | head -80 > "$O/res_strings.txt"
-grep -rIl --include=*.json -i "flow" "$A/assets" 2>/dev/null | head > "$O/asset_json.txt"
+python3 - "$A" "$O" <<'PY'
+import sys,glob,re
+A,O=sys.argv[1:3]
+n=0
+for f in sorted(glob.glob(A+'/smali*/*.smali')):
+    L=open(f,encoding='utf8').read().split('\n')
+    for i,l in enumerate(L):
+        if 'new-instance' in l and 'LinzykU;' in l:
+            n+=1
+            open(f'{O}/inzykU_site_{n}_{f.split("/")[-1]}.txt','w').write('\n'.join(L[max(0,i-30):i+70]))
+open(O+'/sites.txt','w').write(str(n))
+PY
