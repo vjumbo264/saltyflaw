@@ -45,6 +45,17 @@ final class StyleScopeTests {
         StyleCopyHook.begin(t, 40f, RED, null, "Arial");
         check(StyleCopyHook.end(t, 80f, RED, null, "Arial"), "size change diverted");
         check(SpanStore.get(t).styleAt(9).size != null && SpanStore.get(t).styleAt(9).size.floatValue() == 80f, "span size");
+        // mixed sizes: layer 40, "Wor" 80 (from above) -> highlight "o" .. all of "World" scaled by the same factor
+        String m = "Mixed Size";
+        SelectionTracker.onValue(m, range(0, 5));
+        StyleCopyHook.begin(m, 40f, RED, null, "Arial");
+        check(StyleCopyHook.end(m, 80f, RED, null, "Arial"), "first part doubled");
+        SelectionTracker.onValue(m, range(0, 10)); // whole text now highlighted, but sizes are mixed
+        check(Float.isNaN(StyleCopyHook.displaySize(m, 0, 10, 40f)), "mixed sizes show no common value");
+        check(StyleCopyHook.displaySize(m, 0, 5, 40f) == 80f, "uniform part shows its size");
+        TextSpans scaled = StyleCopyHook.scaleSizes(SpanStore.get(m), 0, 10, 40f, 20f);
+        check(scaled.styleAt(1).size.floatValue() == 40f, "80 scaled by 0.5 = 40");
+        check(scaled.styleAt(7).size.floatValue() == 20f, "40 scaled by 0.5 = 20");
         // end without begin never throws
         check(!StyleCopyHook.end(t, 1f, RED, null, "x"), "end without begin");
     }

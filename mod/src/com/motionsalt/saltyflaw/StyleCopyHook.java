@@ -31,16 +31,46 @@ public final class StyleCopyHook {
             if (((Float) o[1]).floatValue() != size) sz = Float.valueOf(size);
             if (!eq(o[3], weight)) wt = weightOf(weight);
             if (!eq(o[4], font)) fam = font;
-            TextSpans.Span st = new TextSpans.Span(0, 0, fam, col, sz, wt);
-            if (!st.hasStyle()) return false;
+            TextSpans.Span st = new TextSpans.Span(0, 0, fam, col, null, wt);
+            if (st.hasStyle() == false && sz == null) return false;
             Context c = appContext();
             SpanStore.load(c);
-            TextSpans next = SpanStore.get(text).apply(r[0], r[1], st);
+            TextSpans next = SpanStore.get(text);
+            if (st.hasStyle()) next = next.apply(r[0], r[1], st);
+            if (sz != null) next = scaleSizes(next, r[0], r[1], ((Float) o[1]).floatValue(), sz.floatValue());
             SpanStore.put(c, text, next);
             return true;
         } catch (Throwable t) {
             return false;
         }
+    }
+
+    /** Size control moved while mixed sizes are highlighted: every highlighted char is scaled by the same factor. */
+    static TextSpans scaleSizes(TextSpans spans, int start, int end, float layerSize, float newLayerSize) {
+        if (layerSize <= 0f) return spans;
+        float factor = newLayerSize / layerSize;
+        int i = start;
+        while (i < end) {
+            float eff = effSize(spans, i, layerSize);
+            int j = i + 1;
+            while (j < end && effSize(spans, j, layerSize) == eff) j++;
+            spans = spans.apply(i, j, new TextSpans.Span(0, 0, null, null, Float.valueOf(eff * factor), null));
+            i = j;
+        }
+        return spans;
+    }
+
+    static float effSize(TextSpans spans, int i, float layerSize) {
+        TextSpans.Span s = spans.styleAt(i);
+        return s.size != null ? s.size.floatValue() : layerSize;
+    }
+
+    /** What the size control should show for [start,end): the common size, or NaN when sizes differ (mixed). */
+    public static float displaySize(String text, int start, int end, float layerSize) {
+        TextSpans sp = SpanStore.get(text);
+        float first = effSize(sp, start, layerSize);
+        for (int i = start + 1; i < end; i++) if (effSize(sp, i, layerSize) != first) return Float.NaN;
+        return first;
     }
 
     private static boolean eq(Object a, Object b) { return a == null ? b == null : a.equals(b); }
