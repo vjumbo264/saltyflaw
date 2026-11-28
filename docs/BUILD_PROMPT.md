@@ -4,7 +4,7 @@
 
 - `GITHUB_OWNER = vjumbo264`
 - `GITHUB_PAT`: stored locally/Actions only, never committed to git.
-- `KEYFLAW_APK_LINK`: archived permanently as a GitHub pre-release asset (`reference-keyflaw-original`).
+- `KEYFLAW_APK_LINK`: archived as a release asset in the private repo `vjumbo264/saltyflaw-reference` (tag `keyflaw-1.6.0`).
 
 ## SUMMARY OF REQUIREMENTS
 
@@ -23,3 +23,11 @@
    - **F-004**: Per-selection text styling (spans) in text editor (font family, color, and straightforward char-level props), preview & export, backward-compatible.
    - **F-005**: "Text Explosion" parameter (with deterministic seeded Random mode, keyframeable, default 0/off) on the "Flow" text animation.
    - **F-001**: MSPACK effects engine alongside KFPACK/KFPLUG (multi-layer & cross-time sampling, `.mspack` import, layer picker & time-offset UI, `docs/MSPACK_SPEC.md`, >=2 sample packs in `samples/mspack/` & release assets).
+
+
+## UPDATE 2026-11-28 (prompt revised by Victor; token intentionally not reproduced here)
+- Main repo `vjumbo264/saltyflaw` is to be PUBLIC (Victor decides visibility; currently still private: do not flip it yourself). Private companion `vjumbo264/saltyflaw-reference` holds original APKs (secret `REFERENCE_REPO_TOKEN`).
+- PUBLIC REPOSITORY RULES: no original APK/decompiled code/resources/assets in the repo or releases; decompile only at build time; no secrets anywhere (secret-scan step in build.yml); no `pull_request_target`; signing/release only on pushes to `main`; MIT LICENSE + NOTICE.md; public README; release body says "Based on KeyFlaw <version>, unofficial mod".
+- NEW ITEM F-000B (before further features): `emulator-test.yml` on Actions. Probe order: (1) ABIs in the APK, (2) /dev/kvm on ubuntu-latest and ubuntu-24.04-arm, (3) pick first working option A x86_64+KVM (API30+ x86 image with ARM translation if the app is ARM-only), B arm64 with KVM, C Redroid, D non-emulator fallback. Starter flows: cold start, create project with generated test video and reach the editor, open grid menu + screenshot. Upload screenshots/logcat, commit `reports/emulator/<run-id>.md`, write `docs/TESTING.md`.
+- Every feature item (F-002+) needs a scripted emulator flow with screenshot evidence (`tests/flows/<id>/`) before it can be `done`; look at the screenshots and describe them in `notes`.
+- Developer has approved Victor as an official mod publisher and may later send the original source: that goes ONLY in the private reference repo.

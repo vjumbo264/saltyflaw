@@ -1,17 +1,26 @@
 # SaltyFlaw
 
-Personal mod of the **KeyFlaw** Android video editor for **MOTIONSALT**, built with an update-proof APK patching and dex-merging pipeline so new KeyFlaw versions can be rebased cleanly via GitHub Actions.
+An independent, community mod of the **KeyFlaw** Android video editor, by MOTIONSALT. It is an approved mod
+(its author is on the KeyFlaw developer's list of mod publishers). Based on KeyFlaw; credit to KeyFlaw's developer.
 
-Based on KeyFlaw.
+**This repository does not contain the original app.** It contains only SaltyFlaw's own code, scripted patches
+and build workflows. To build it you must supply your own legitimately obtained KeyFlaw APK.
 
-## Features (Queue 1)
-- **F-000**: Foundation, baseline build, update-proof rebase pipeline, custom branding & adaptive/themed icons
-- **F-002**: Marker color selection via long-press (reusing built-in color picker)
-- **F-003**: Preview channel view switcher (Normal / Red / Green / Blue / Alpha) in grid menu
-- **F-004**: Per-selection text styling (spans) in text editor, preview, and export
-- **F-005**: "Text Explosion" parameter (with deterministic Random mode) on Flow text animation
-- **F-001**: MSPACK effects engine alongside KFPACK/KFPLUG (multi-layer & cross-time sampling)
+## Features added on top of KeyFlaw
+Marker colours (long-press the marker button), a preview channel view (Normal/R/G/B/Alpha), per-selection text
+styling, a Text Explosion parameter on the Flow text animation, and an MSPACK effects engine next to KFPACK.
+(Work in progress: see `BUILD_STATE.json`.)
 
-## Releases
-Installable APKs (universal and per-ABI) are published on the GitHub Releases page.
-See `docs/UPDATE_GUIDE.md` for updating to a new KeyFlaw APK from GitHub mobile.
+## Install
+Download an APK from the Releases page (arm64-v8a for most phones). The app id is `com.motionsalt.saltyflaw`,
+so it installs **next to** KeyFlaw and never replaces it.
+
+## How it is built
+GitHub Actions decompiles the original APK at build time, applies the scripted patches in `patches/`, compiles
+our own code in `mod/`, and re-signs the result. Nothing from the original is committed here.
+- `build.yml` builds on pushes to `main`. `rebase.yml` (manual) moves everything onto a new KeyFlaw APK
+  (`new_apk_url`); see `docs/UPDATE_GUIDE.md`.
+- Pull requests from forks build **without** signing keys and without the maintainer's reference APK.
+- Add a feature as a patch set under `patches/<id>/` (hooks + README) and register its anchors in `patches/ANCHORS.md`.
+
+Unofficial; not affiliated with KeyFlaw beyond the developer's mod programme. See `NOTICE.md` and `LICENSE`.

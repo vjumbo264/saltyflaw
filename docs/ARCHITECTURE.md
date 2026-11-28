@@ -1,6 +1,6 @@
 # SaltyFlaw & KeyFlaw Architecture Notes
 
-## Base APK Profile (`reference-keyflaw-original`)
+## Base APK Profile (private reference repo, tag `keyflaw-1.6.0`)
 - **Package ID**: `com.ryn.keyflaw` -> rebranded in SaltyFlaw to `com.motionsalt.saltyflaw`
 - **Version**: `1.6.0` (`versionCode 42`, build date `2026-11-16`)
 - **SDK Targets**: `minSdkVersion 26` (Android 8.0), `targetSdkVersion 36`

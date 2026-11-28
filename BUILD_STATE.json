@@ -26,6 +26,12 @@
       "notes": "Verified via build.yml (v1.0.3) and rebase.yml (1.6.0-selftest)"
     },
     {
+      "id": "F-000B",
+      "title": "On-Actions emulator test harness",
+      "status": "in_progress",
+      "notes": "Probing ABIs and /dev/kvm."
+    },
+    {
       "id": "F-002",
       "title": "Marker color selection via long-press",
       "status": "in_progress",
@@ -61,10 +67,12 @@
     "F-002"
   ],
   "next_steps": [
-    "Get screenshot/menu contents from Victor",
-    "Re-anchor F-002 on marker lambda LuhUewcC idx1 (clickable hook) or correct button",
-    "Re-check F-003 button",
-    "Then F-004, F-005, F-001"
+    "F-000B probes (APK ABIs, /dev/kvm)",
+    "emulator flows -> identify real marker + grid buttons",
+    "re-fix F-002/F-003 with screenshot evidence",
+    "F-004",
+    "F-005",
+    "F-001"
   ],
   "decisions": [
     "icon-mono-source.jpg corresponds to attachment 1795848045832_8b32f5a1.jpg (black-on-white mark)",
@@ -85,9 +93,10 @@
     "versions": [
       {
         "version": "1.6.0 (build 42)",
-        "tag": "reference-keyflaw-original",
-        "release_url": "https://github.com/vjumbo264/saltyflaw/releases/tag/reference-keyflaw-original",
-        "sha256": "d02d8f686b75210ccdfd4dbfe321b146aaaff1933b357cfcbcd26c30b4b8b275"
+        "tag": "keyflaw-1.6.0",
+        "release_url": "https://github.com/vjumbo264/saltyflaw-reference/releases/tag/keyflaw-1.6.0",
+        "sha256": "d02d8f686b75210ccdfd4dbfe321b146aaaff1933b357cfcbcd26c30b4b8b275",
+        "repo": "vjumbo264/saltyflaw-reference (private)"
       }
     ],
     "license_summary": "Bundled assets/depth uses Apache 2.0 (Depth Anything V2) and MIT (MiDaS v2.1); KeyFlaw proprietary bytecode has no bundled OSS license \u2014 keep repository private."
@@ -98,12 +107,13 @@
     ],
     "release_tag": "v1.0.3",
     "secrets_expected": [
+      "REFERENCE_REPO_TOKEN",
       "SIGNING_KEYSTORE_BASE64",
-      "SIGNING_STORE_PASSWORD",
       "SIGNING_KEY_ALIAS",
-      "SIGNING_KEY_PASSWORD"
+      "SIGNING_KEY_PASSWORD",
+      "SIGNING_STORE_PASSWORD"
     ]
   },
   "last_updated": "2026-11-28T10:21:39Z",
-  "last_session_note": "Both F-002 and F-003 failed on device; diagnosing which on-screen elements the hooks are on. Waiting on Victor screenshot + App info version + grid menu contents before building again."
+  "last_session_note": "Public-repo hardening done (reference APK moved to private repo, LICENSE/NOTICE/README, secret scan). Starting F-000B emulator probes to find the real marker/grid buttons."
 }

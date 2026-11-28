@@ -22,8 +22,9 @@ jobs:
       APKTOOL_VERSION: '2.10.0'
       BUILD_TOOLS_VERSION: '35.0.0'
       ANDROID_PLATFORM: 'android-35'
-      REF_TAG: 'reference-keyflaw-original'
-      REF_ASSET: 'keyflaw-original.apk'
+      REF_REPO: 'vjumbo264/saltyflaw-reference'
+      REF_TAG: 'keyflaw-1.6.0'
+      REF_ASSET: 'keyflaw-1.6.0.apk'
       REF_SHA256: 'd02d8f686b75210ccdfd4dbfe321b146aaaff1933b357cfcbcd26c30b4b8b275'
 
     steps:
@@ -76,12 +77,15 @@ jobs:
           javac --release 11 -cp "${ANDROID_HOME}/platforms/${ANDROID_PLATFORM}/android.jar" -d /tmp/jvm-tests @/tmp/sources.txt
           java -cp /tmp/jvm-tests com.motionsalt.saltyflaw.tests.RunTests
 
-      - name: Download & verify reference KeyFlaw APK
+      - name: Secret scan (public repo)
+        run: python3 scripts/secret_scan.py
+
+      - name: Download & verify reference KeyFlaw APK (private reference repo)
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.REFERENCE_REPO_TOKEN }}
         run: |
           mkdir -p /tmp/ref
-          gh release download "${REF_TAG}" --repo "${GITHUB_REPOSITORY}" --pattern "${REF_ASSET}" --dir /tmp/ref
+          gh release download "${REF_TAG}" --repo "${REF_REPO}" --pattern "${REF_ASSET}" --dir /tmp/ref
           echo "${REF_SHA256}  /tmp/ref/${REF_ASSET}" | sha256sum -c -
 
       - name: Decompile reference APK with Apktool
@@ -126,6 +130,7 @@ jobs:
             echo '```'
           } >> /tmp/release-notes.md
           echo "" >> /tmp/release-notes.md
+          echo "Based on KeyFlaw 1.6.0, unofficial mod. Does not include the original app." >> /tmp/release-notes.md
           echo "Recommended download for modern Android phones: \`saltyflaw-v${VERSION_NAME}-arm64-v8a.apk\`." >> /tmp/release-notes.md
           ASSETS=(/tmp/out-apks/*.apk)
           if compgen -G "samples/mspack/*.mspack" > /dev/null; then

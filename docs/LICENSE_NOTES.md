@@ -11,7 +11,7 @@
 
 ## Repository Visibility & Distribution Guidance
 - **Keep `vjumbo264/saltyflaw` PRIVATE** and use releases only for personal installation/testing until KeyFlaw's original author explicitly grants permission to publish modifications or redistribute modified builds publicly.
-- Do not commit decompiled base KeyFlaw source/smali files or original APKs into git history (reference APKs stay archived in GitHub pre-releases only, e.g. `reference-keyflaw-original`).
+- Do not commit decompiled base KeyFlaw source/smali files or original APKs into git history (reference APKs live only as release assets in the PRIVATE repo `vjumbo264/saltyflaw-reference`, e.g. tag `keyflaw-1.6.0`).
 - All SaltyFlaw original source files in `mod/src/` and attribution (`"Based on KeyFlaw"`) respect credit to KeyFlaw.
 
 ## Integrity & Gatekeeper Audit

@@ -12,7 +12,7 @@ When KeyFlaw releases a new version and you have an APK download link, you can r
 4. Wait for the workflow run to finish (usually ~3–5 minutes).
 
 ## What `rebase.yml` Does Automatically
-- Downloads the new APK and archives it privately as a GitHub pre-release tagged `reference-keyflaw-<label>` so an expiring link won't lose it.
+- Downloads the new APK and archives it in the PRIVATE repo `vjumbo264/saltyflaw-reference` as a pre-release tagged `keyflaw-<label>` (the public repo never holds the original) so an expiring link won't lose it.
 - Runs every feature patch (`F-000`, `F-002`, `F-003`, `F-004`, `F-005`, `F-001`) against the decompiled APK.
 - Generates `docs/REBASE_REPORT.md`, posts the summary table directly in the workflow **Summary** page, and pushes the report to branch `rebase/<label>` (without breaking `main`).
 - If **all features report `applied_cleanly`**: compiles `mod/src`, builds `universal`, `arm64-v8a`, and `armeabi-v7a` APKs, signs them with your persistent keystore, runs smoke checks, and publishes a new GitHub Release.

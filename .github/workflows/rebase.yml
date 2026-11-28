@@ -89,14 +89,15 @@ jobs:
           echo "APK_SHA256=${SHA}" >> "$GITHUB_ENV"
           echo "Downloaded ${OUT} (sha256=${SHA})"
 
-      - name: Archive new KeyFlaw APK as reference pre-release
+      - name: Archive new KeyFlaw APK in the PRIVATE reference repo
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.REFERENCE_REPO_TOKEN }}
           LABEL: ${{ inputs.new_version_label }}
         run: |
-          REF_TAG="reference-keyflaw-${LABEL}"
-          if ! gh release view "${REF_TAG}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
-            gh release create "${REF_TAG}" "${APK_PATH}"               --repo "${GITHUB_REPOSITORY}"               --prerelease               --title "Reference KeyFlaw ${LABEL}"               --notes "Archived KeyFlaw APK for rebase target ${LABEL}. SHA-256: \`${APK_SHA256}\`"
+          REF_REPO="vjumbo264/saltyflaw-reference"
+          REF_TAG="keyflaw-${LABEL}"
+          if ! gh release view "${REF_TAG}" --repo "${REF_REPO}" >/dev/null 2>&1; then
+            gh release create "${REF_TAG}" "${APK_PATH}"               --repo "${REF_REPO}"               --prerelease               --title "Reference KeyFlaw ${LABEL}"               --notes "Archived KeyFlaw APK for rebase target ${LABEL}. SHA-256: \`${APK_SHA256}\`"
           else
             echo "Reference release ${REF_TAG} already exists; keeping existing archive."
           fi

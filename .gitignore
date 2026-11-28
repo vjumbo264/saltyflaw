@@ -9,3 +9,9 @@ tmp/
 __pycache__/
 *.pyc
 .DS_Store
+decompiled/
+apktool-out/
+*.dex
+*.so
+smali*/
+reports/emulator/*.png
