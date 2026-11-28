@@ -47,7 +47,7 @@
       "id": "F-004",
       "title": "Per-selection text styling in the text editor",
       "status": "in_progress",
-      "notes": "Own code done+tested (TextSpans, TextSelection, HighlightPartsDialog); NOTHING hooked into the app yet. Recon: font setter = e1DE3X; colour/size/weight setters not found. Needs: Text-tab hook, setter routing, project JSON key, renderer hook, emulator flow."
+      "notes": "Own code done+tested (TextSpans, TextSelection, HighlightPartsDialog); NOTHING hooked into the app yet. Recon: font setter = e1DE3X; colour/size/weight setters not found. Needs: Text-tab hook, setter routing, project JSON key, renderer hook, emulator flow. | SESSION10 REDESIGN: no own dialog/controls; scope EXISTING controls to native text selection. Highlight dialog to be retired."
     },
     {
       "id": "F-005",
@@ -113,5 +113,5 @@
     ]
   },
   "last_updated": "2026-11-28T15:41:28Z",
-  "last_session_note": "Session 9: F-004 step 1 (span colour in preview) implemented + pushed; awaiting CI build and emulator proof."
+  "last_session_note": "Session 10: F-004 redesign logged; starting recon of text editor selection + colour/size/weight setters."
 }
