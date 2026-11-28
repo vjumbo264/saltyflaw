@@ -24,16 +24,18 @@ PY
   XY=$(cat "$O/tap_xy.txt"); if [ -n "$XY" ]; then adb shell input tap $XY; echo "tapped '$1' at $XY" >> "$O/steps.txt"; else echo "NOT FOUND '$1'" >> "$O/steps.txt"; fi
 }
 
-# F-004 recon/flow: add a Text layer, look at what the editor offers, then try to open the text editor
+
+# F-004 recon/flow: add a Text layer, open its text editor popup (row with the pencil), probe selection UI
 adb shell input tap 396 2068; sleep 4; shot 10_text_added
-tap_text "^(add|create|ok|done|confirm|apply)$"; sleep 3; shot 11_text_after_ok
-# tap the text in the preview (centre of the preview area)
-adb shell input tap 540 700; sleep 3; shot 12_tap_preview_text
-adb shell input tap 540 700; sleep 3; shot 13_tap_preview_again
-# double tap
-adb shell input tap 540 700; adb shell input tap 540 700; sleep 3; shot 14_double_tap
-# look for text-editing entry points in the property panel
-tap_text "^(Text|Edit text|Edit|Content|Teks)$"; sleep 3; shot 15_edit_entry
+adb shell input tap 400 1125; sleep 3; shot 11_text_row_tapped
+adb shell input tap 1020 1125; sleep 3; shot 12_pencil_tapped
+adb shell input tap 540 800; sleep 2; shot 13_tap_in_popup
+adb shell input swipe 300 800 300 800 900; sleep 2; shot 14_longpress_in_popup
+adb shell input keyevent KEYCODE_BACK; sleep 2; shot 15_after_back
+# font picker and style tab, to learn what the font/colour controls are
+adb shell input tap 400 1215; sleep 3; shot 16_font_picker
+adb shell input keyevent KEYCODE_BACK; sleep 2
+adb shell input tap 328 1040; sleep 3; shot 17_style_tab
 adb logcat -d > "$O/logcat.txt"
 grep -E "FATAL EXCEPTION|AndroidRuntime|SaltyFlaw" "$O/logcat.txt" | head -80 > "$O/crash_lines.txt"
 adb shell dumpsys package $PKG | grep -E "versionName|versionCode" > "$O/version.txt"
