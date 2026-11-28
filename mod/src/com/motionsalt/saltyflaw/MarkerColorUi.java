@@ -22,7 +22,7 @@ public final class MarkerColorUi {
      * Temporary diagnostics (see docs/DECISIONS.md): a Toast when the long-press is detected.
      * Set to false once Victor confirms the picker opens on his phone.
      */
-    private static final boolean DEBUG_TOASTS = true;
+    private static final boolean DEBUG_TOASTS = false;
 
     /** Called from the smali stub when the marker button is long-pressed. */
     public static void onLongPress() {

@@ -1,0 +1,40 @@
+#!/bin/bash
+# Runs inside the emulator. $1 = apk, $2 = out dir
+APK=$1; O=$2; PKG=com.motionsalt.saltyflaw
+mkdir -p "$O"
+adb install -r -g "$APK" > "$O/install.txt" 2>&1
+adb logcat -c
+adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 > "$O/launch.txt" 2>&1
+sleep 25
+adb exec-out screencap -p > "$O/01_cold_start.png"
+adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml "$O/01_ui.xml" >/dev/null 2>&1
+shot(){ adb exec-out screencap -p > "$O/$1.png"; adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml "$O/$1.xml" >/dev/null 2>&1; }
+adb shell input tap 540 2065; sleep 4; shot 02_new_project_dialog
+adb shell input tap 668 2021; sleep 10; shot 03_editor
+# helper: tap the first UI node whose text/content-desc matches a regex (uiautomator dump -> bounds centre)
+tap_text(){
+  adb shell uiautomator dump /sdcard/t.xml >/dev/null 2>&1; adb pull /sdcard/t.xml "$O/t.xml" >/dev/null 2>&1
+  python3 - "$1" "$O/t.xml" > "$O/tap_xy.txt" <<'PY'
+import re,sys
+pat=re.compile(sys.argv[1],re.I); x=open(sys.argv[2],encoding='utf-8',errors='ignore').read()
+for m in re.finditer(r'<node [^>]*?(?:text|content-desc)="([^"]*)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',x):
+    if pat.search(m.group(1)):
+        a,b,c,d=map(int,m.groups()[1:]); print((a+c)//2,(b+d)//2); break
+PY
+  XY=$(cat "$O/tap_xy.txt"); if [ -n "$XY" ]; then adb shell input tap $XY; echo "tapped '$1' at $XY" >> "$O/steps.txt"; else echo "NOT FOUND '$1'" >> "$O/steps.txt"; fi
+}
+# give the preview something to show: a Solid layer (bottom bar)
+adb shell input tap 551 2065; sleep 3; shot 03b_solid_dialog
+tap_text "^(add|create|ok|done|confirm|apply)$"; sleep 3; shot 03c_solid_added
+# F-002 flow: default tap -> default marker; long-press -> picker; pick red; tap -> red marker
+adb shell input tap 297 1179; sleep 2; shot 20_marker_default
+adb shell input swipe 297 1179 297 1179 1600; sleep 3; shot 21_picker
+adb shell input tap 464 1972; sleep 2; shot 22_red_selected
+adb shell input tap 540 2100; sleep 2; shot 23_picker_done
+# move playhead by tapping the timeline ruler, then add a second marker (should be red)
+adb shell input tap 800 1215; sleep 2
+adb shell input tap 297 1179; sleep 2; shot 24_marker_red
+adb logcat -d | grep -i "SaltyFlaw" | tail -40 > "$O/sf_log.txt"
+adb logcat -d > "$O/logcat.txt"
+grep -E "FATAL EXCEPTION|AndroidRuntime" "$O/logcat.txt" | head -20 > "$O/crash_lines.txt"
+adb shell dumpsys package $PKG | grep -E "versionName|versionCode" > "$O/version.txt"
