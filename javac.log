@@ -1,0 +1,6 @@
+mod/tests/StyleScopeTests.java:56: error: scaleSizes(TextSpans,int,int,float,float) is not public in StyleCopyHook; cannot be accessed from outside package
+        TextSpans scaled = StyleCopyHook.scaleSizes(SpanStore.get(m), 0, 10, 40f, 20f);
+                                        ^
+Note: mod/src/com/motionsalt/saltyflaw/UiHooks.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+1 error
