@@ -30,8 +30,9 @@ import android.widget.TextView;
 public final class UiHooks {
     private static final String TAG = "SaltyFlaw";
     private static final Handler H = new Handler(Looper.getMainLooper());
-    private static final int MAX_ID = 6000;
+    private static final int MAX_ID = 400000;
 
+    private static boolean seen;
     private static Rect markRect;
     private static Rect gridRect;
     private static long lastScan;
@@ -50,6 +51,7 @@ public final class UiHooks {
     public static boolean dispatch(Activity a, MotionEvent e) {
         try {
             if (injecting) return false;
+            if (!seen) { seen = true; Log.i(TAG, "dispatchTouchEvent hook active"); }
             act = a;
             final int action = e.getActionMasked();
             if (swallowing) {
@@ -194,6 +196,7 @@ public final class UiHooks {
         lastScan = now;
         Rect m = findByDesc(a, "Mark", false);
         Rect g = findByDesc(a, "Grid & guides", true);
+        Log.i(TAG, "scan mark=" + m + " grid=" + g + " provider=" + (composeProvider(a.getWindow().getDecorView()) != null));
         if (m != null) markRect = m;
         if (g != null) gridRect = g;
     }
