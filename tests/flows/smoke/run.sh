@@ -27,7 +27,7 @@ PY
 adb shell input tap 551 2065; sleep 3; shot 03b_solid_dialog
 tap_text "^(add|create|ok|done|confirm|apply)$"; sleep 3; shot 03c_solid_added
 # F-003: grid popup -> ONE "Channel view" row -> dropdown (Normal/Red/Green/Blue/Alpha)
-px(){ python3 - "$O/$1.png" 540 700 >> "$O/steps.txt" <<'PY'
+px(){ python3 - "$O/$1.png" 300 600 >> "$O/steps.txt" <<'PY'
 import sys,struct,zlib
 # tiny PNG pixel reader (8-bit RGB/RGBA, non-interlaced) so the flow can assert grayscale without Pillow
 d=open(sys.argv[1],'rb').read(); x0,y0=int(sys.argv[2]),int(sys.argv[3]); p=8; idat=b''

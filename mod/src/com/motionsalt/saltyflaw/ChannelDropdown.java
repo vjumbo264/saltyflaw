@@ -1,6 +1,11 @@
 package com.motionsalt.saltyflaw;
 
 import android.app.Activity;
+import android.app.Dialog;
+import android.content.DialogInterface;
+import android.graphics.drawable.ColorDrawable;
+import android.view.Window;
+import android.view.WindowManager;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -10,7 +15,6 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
-import android.widget.PopupWindow;
 import android.widget.TextView;
 
 /**
@@ -23,7 +27,7 @@ public final class ChannelDropdown {
     private static final int SURFACE = 0xFF2A2A2A;
     private static final int TEXT = 0xFFEDEDED;
     private static final int ACCENT = 0xFF5B7CFA;
-    private static PopupWindow current;
+    private static Dialog current;
 
     private ChannelDropdown() {}
 
@@ -46,6 +50,8 @@ public final class ChannelDropdown {
     }
 
     private static void open(final Activity act, float ax, float ay, final Runnable onChosen) {
+        // A Dialog is its own top-level window, so it is always above the Compose popup window
+        // (a PopupWindow attached to the activity decor view was never visible; see FINDINGS).
         if (current != null) {
             try { current.dismiss(); } catch (Throwable ignored) { }
             current = null;
@@ -59,9 +65,9 @@ public final class ChannelDropdown {
         bg.setCornerRadius(dp(act, 14));
         list.setBackground(bg);
 
-        final PopupWindow[] holder = new PopupWindow[1];
+        final Dialog[] holder = new Dialog[1];
         final int itemH = dp(act, 46);
-        final int width = dp(act, 190);
+        final int width = dp(act, 200);
         for (int i = 0; i < ChannelViewMath.COUNT; i++) {
             final int mode = i;
             TextView tv = new TextView(act);
@@ -83,25 +89,24 @@ public final class ChannelDropdown {
             list.addView(tv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, itemH));
         }
 
-        PopupWindow pw = new PopupWindow(list, width, ViewGroup.LayoutParams.WRAP_CONTENT, true);
-        holder[0] = pw;
-        pw.setOutsideTouchable(true);
-        pw.setElevation(dp(act, 12));
-        pw.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
-        pw.setOnDismissListener(new PopupWindow.OnDismissListener() {
-            @Override public void onDismiss() { if (current == holder[0]) current = null; }
+        Dialog d = new Dialog(act);
+        d.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        d.setContentView(list, new ViewGroup.LayoutParams(width, ViewGroup.LayoutParams.WRAP_CONTENT));
+        d.setCanceledOnTouchOutside(true);
+        holder[0] = d;
+        d.setOnDismissListener(new DialogInterface.OnDismissListener() {
+            @Override public void onDismiss(DialogInterface di) { if (current == holder[0]) current = null; }
         });
-        current = pw;
-
-        DisplayMetrics dm = act.getResources().getDisplayMetrics();
-        int total = itemH * ChannelViewMath.COUNT + dp(act, 12);
-        int margin = dp(act, 8);
-        int x = Math.round(ax) - width / 2;
-        x = Math.max(margin, Math.min(x, dm.widthPixels - width - margin));
-        int y = Math.round(ay) + dp(act, 22); // just below the tapped row
-        if (y + total > dm.heightPixels - margin) y = Math.round(ay) - dp(act, 22) - total; // else above it
-        y = Math.max(margin, y);
-        Log.i("SaltyFlaw", "channel dropdown opening at " + x + "," + y);
-        pw.showAtLocation(act.getWindow().getDecorView(), Gravity.TOP | Gravity.START, x, y);
+        current = d;
+        Window w = d.getWindow();
+        if (w != null) {
+            w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            w.setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT);
+            w.setGravity(Gravity.CENTER);
+            w.setDimAmount(0.25f);
+            w.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+        }
+        Log.i("SaltyFlaw", "channel dropdown dialog show");
+        d.show();
     }
 }

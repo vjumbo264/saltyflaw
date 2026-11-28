@@ -138,3 +138,10 @@ Append-only engineering notebook. Newest entries at the bottom. Never delete old
 - Verified offline: patch applies on a fresh decompile, apktool rebuilds the whole APK (smali assembles), JVM math tests pass. NOT yet verified on emulator: pending the build + `emu/` run (see next entry).
 - Gotcha: a regex with nested lazy groups over all smali files timed out (300 s). Keep discovery regexes anchored and run them on one class.
 - Process note: sandbox network works this session (api.github.com, github.com, release asset download of the private reference APK via API with the PAT).
+
+### 2026-11-28T14:45:00Z — Session 7: F-003 is NOT done; emu/41 (sf.24) screenshots show the dropdown never appears
+- Evidence (private ref repo `emulator/emu_41-11/smoke/`): Grid popup shows the new "Channel view / Normal ▾" row (good, native look). Tapping it logs "channel view row tapped" + "channel dropdown opening at 22,1240", but 04b/04c screenshots and the uiautomator dump contain NO Normal/Red/Green/Blue/Alpha items -> list never visible, so the mode never changed. No exception logged.
+- Cause 1 (likely, UNCONFIRMED until next emu run): `PopupWindow.showAtLocation(decorView)` creates a sub-window of the activity that ends up behind/ignored next to Compose's own popup window.
+- Cause 2 (confirmed from log): anchor came from `UiHooks.lastDownX/Y`, which only sees touches on the activity window; taps inside the Compose popup never reach it, so the list was placed at the Grid BUTTON coords (x clamped to 22, y 1240).
+- Cause 3 (flow bug, confirmed): the pixel probe at (540,700) lands on the selected layer's white anchor-point marker -> identical (136,136,147) in every step, so "no change" proved nothing. Probe moved to (300,600), a clear spot inside the navy Solid (expected R-channel gray ~26, B ~46).
+- Fix applied: ChannelDropdown now uses a `Dialog` (own top-level window, centered, dim 0.25) instead of a PopupWindow; anchor no longer needed. Next: build, emu/42, LOOK at screenshots, then judge.
