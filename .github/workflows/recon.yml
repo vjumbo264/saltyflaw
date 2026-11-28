@@ -1,0 +1,36 @@
+name: Recon (private output)
+on:
+  push:
+    branches: ['recon/**']
+permissions:
+  contents: read
+jobs:
+  recon:
+    runs-on: ubuntu-latest
+    env:
+      APKTOOL_VERSION: '2.10.0'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - name: Fetch reference APK and decompile
+        env:
+          GH_TOKEN: ${{ secrets.REFERENCE_REPO_TOKEN }}
+        run: |
+          mkdir -p /tmp/ref /tmp/apktool
+          gh release download keyflaw-1.6.0 --repo vjumbo264/saltyflaw-reference --pattern 'keyflaw-1.6.0.apk' --dir /tmp/ref
+          curl -fsSL "https://github.com/iBotPeaches/Apktool/releases/download/v${APKTOOL_VERSION}/apktool_${APKTOOL_VERSION}.jar" -o /tmp/apktool/a.jar
+          java -Xmx2500m -jar /tmp/apktool/a.jar d /tmp/ref/keyflaw-1.6.0.apk -o /tmp/app -f >/dev/null
+      - name: Run recon script
+        run: |
+          mkdir -p /tmp/out
+          bash scripts/recon/run.sh /tmp/app /tmp/out > /tmp/out/log.txt 2>&1 || true
+      - name: Push output to PRIVATE reference repo
+        env:
+          T: ${{ secrets.REFERENCE_REPO_TOKEN }}
+        run: |
+          git clone -q "https://x-access-token:${T}@github.com/vjumbo264/saltyflaw-reference.git" /tmp/refrepo
+          D="/tmp/refrepo/recon/${GITHUB_REF_NAME//\//_}"
+          mkdir -p "$D"; cp -r /tmp/out/. "$D/"
+          cd /tmp/refrepo && git config user.name recon && git config user.email recon@example.invalid
+          git add -A && git commit -qm "recon ${GITHUB_REF_NAME} run ${GITHUB_RUN_NUMBER}" && git push -q origin HEAD:main
