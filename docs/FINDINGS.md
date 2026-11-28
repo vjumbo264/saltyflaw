@@ -29,3 +29,16 @@ Append-only engineering notebook. Newest entries at the bottom. Never delete old
 - `kg7wSEfxx` "marker" strings are the Rhino JS scripting API, NOT the timeline: ignore for F-002.
 - `fL1m1Lm` (Compose draw lambda, `invoke(Object)`) reads a `wTEky` from a state holder (`SxeTCYIx:Lyg4GTD`) and picks its color from theme constants: `LhwI6Aon;->zKR3n9rp:J` when a marker is present at the position, else `LhwI6Aon;->td5dR1AD:J`; `hwI6Aon->SxeTCYIx:J` also read. Candidate for the "blue marker" color (UNCONFIRMED: check hwI6Aon values; ruler marker flags may be drawn elsewhere too, grep other `LhwI6Aon;->zKR3n9rp` users).
 - Next: (1) read `hwI6Aon` constants to confirm blue, (2) find the lambda behind `sToggleBookmarkLambda` (created in klpKJ near line 9177/11904) to see where `wTEky` is added to `iTw0afA8.K1GLKUE`, (3) find existing color picker entry (`LayerStyleUiHelper.openColorPickerDialog(Context,String,int,ColorPickListener)`) for reuse on long-press, (4) write `mod/src/.../MarkerColors.java` + `patches/F-002/apply.py`.
+
+### 2026-11-28T09:19:00Z — Verified v1.0.3 Release APKs & Diagnosed Phone Install Failure
+- Downloaded `saltyflaw-v1.6.0-sf.3-universal.apk` (sha256 `1d682b304dfd5c06f46dfdee903f1a664ce54e6507b94fb8afdac3420a37603b`) and `saltyflaw-v1.6.0-sf.3-arm64-v8a.apk` directly from GitHub Release `v1.0.3`.
+- Verified independently with Python & OpenSSL:
+  - ZIP structure intact (`testzip() == None`, 0 duplicate entries, all stored entries 4-byte aligned, `.so` libs 4096-byte aligned).
+  - `resources.arsc` intact (`311108` bytes, package `com.motionsalt.saltyflaw`, string `SaltyFlaw` present at `0x7f10001c` / `@2131755036`).
+  - JAR v1 (`MANIFEST.MF` / `SALTYFLA.RSA`) verified cleanly (`0` bad digests).
+  - APK Signature Scheme v2 (`0x7109871a`) and v3 (`0xf05368c0`) 1MB-chunked SHA-256 digests and RSA-2048 signatures both verified `OK`.
+- Conclusion on Victor's screenshot (`@2131755036` + missing icon + `INSTALL_PARSE_FAILED_NO_CERTIFICATES ... APK Signature Scheme v3: SHA-256 digest of contents did not verify`): the GitHub Release APK itself is validly built and signed; the copy read by InstallerX on the phone had corrupted/incomplete bytes in transit (likely mobile `H+` download corruption or browser `content://` stream truncation before reaching `resources.arsc`).
+- Planned hardening in `scripts/build_apk.py` & `scripts/smoke_test_apk.py`: normalize universal APK zip ordering (`AndroidManifest.xml` and `resources.arsc` first, strip `0x8` data descriptor flags like `split_abi_apk` already does) and run `zipalign -c -p 4` on the final signed APKs in CI smoke tests.
+
+### 2026-11-28T09:19:30Z — Setting up local analysis toolchain & inspecting KeyFlaw APK for F-002
+- Intent: Download portable JDK 17, `apktool_2.10.0.jar`, and `jadx-1.5.1.zip` to `/tmp/tools` (outside git) and decompile `/tmp/keyflaw-original.apk` to inspect `TimelineBookmarkHelper`, `klpKJ`, marker serialization, and color pickers for F-002.
