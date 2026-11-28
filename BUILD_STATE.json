@@ -67,7 +67,7 @@
     "F-002"
   ],
   "next_steps": [
-    "F-004: locate real preview text draw path (not KY6znr), move renderer hook, add redraw/invalidation, re-run flow f004",
+    "F-004: verify rdC00KvZj hook on emulator (flow f004); add invalidation if cache stale",
     "F-004: font family, mixed size display, indicator for active highlight, export check",
     "F-005 true radial explosion",
     "F-001 MSPACK (last)",
@@ -113,8 +113,8 @@
       "SIGNING_STORE_PASSWORD"
     ]
   },
-  "last_updated": "2026-11-28T20:33:22Z",
-  "last_session_note": "Session 11: F-004 selection tracking + Fill routing now WORK on emulator (span stored). Preview does not draw the span: TextSpanHook (KY6znr) never runs on the preview path. Next: find the real preview text draw path and invalidation. See FINDINGS 00:50.",
+  "last_updated": "2026-11-28T20:50:21Z",
+  "last_session_note": "Session 12: found real preview text path (MT6KOG0 -> rdC00KvZj). Added patch_renderer_run hook to F-004 apply.py; pushed for CI build; next: run emulator flow f004 and check span colour in preview, then invalidation if needed.",
   "backlog": [
     {
       "id": "B-LANG",

@@ -83,6 +83,40 @@ def patch_renderer(work: Path) -> str:
 
 
 # ---------------------------------------------------------------- (2) text tab row
+def patch_renderer_run(work: Path) -> str:
+    """Second preview text path: static final (Canvas,String,int,int,X,int,Y,Paint)V that draws ONE glyph run via
+    drawTextRun. Used by the per-glyph loop of the text layout builder (the path the preview really takes)."""
+    pat = re.compile(r"^\.method [^\n(]*\(Landroid/graphics/Canvas;Ljava/lang/String;II[A-Za-z0-9_/$]+;I[A-Za-z0-9_/$]+;Landroid/graphics/Paint;\)V\n(.*?)^\.end method", re.M | re.S)
+    cands = []
+    for f in smali_files(work):
+        s = read(f)
+        if "->drawTextRun(" not in s:
+            continue
+        for m in pat.finditer(s):
+            if m.group(1).count("Canvas;->drawTextRun(") == 1:
+                cands.append((f, m))
+    if len(cands) != 1:
+        raise AnchorError("F004_RUN_METHOD", f"expected exactly one single-drawTextRun glyph-run method (Canvas,String,int,int,X,int,Y,Paint), found {len(cands)}")
+    f, m = cands[0]
+    t = read(f)
+    body = m.group(1)
+    if "TextSpanHook" in body:
+        raise AnchorError("F004_RUN_ALREADY_PATCHED", f"{f.name} run method already patched")
+    lm = re.search(r"^( *)\.locals (\d+)\n", body, re.M)
+    if not lm:
+        raise AnchorError("F004_RUN_LOCALS", "no .locals line in the glyph-run method")
+    n = int(lm.group(2))
+    if n < 1 or n + 2 > 15:
+        raise AnchorError("F004_RUN_REGS", f".locals {n}: p1/p2 not addressable by a non-range invoke")
+    p1, p2 = n + 1, n + 2
+    p7 = n + 7
+    pos = m.start(1) + lm.end()
+    ins = (f"\n    move-object/from16 v0, p7\n\n"
+           f"    invoke-static {{v{p1}, v{p2}, v0}}, {PKG}/TextSpanHook;->apply(Ljava/lang/CharSequence;ILandroid/graphics/Paint;)V\n\n")
+    f.write_text(t[:pos] + ins + t[pos:], encoding="utf-8")
+    return f"{f.name} (glyph-run method, v{p1}/v{p2}/p7=v{p7})"
+
+
 def is_function1(work: Path, cls: str) -> bool:
     """True when `cls` is an interface whose abstract method is invoke(Object)Object (a one-argument lambda type)."""
     for d in sorted(work.glob("smali*")):
@@ -319,9 +353,10 @@ def main() -> None:
     ap.add_argument("--version-code", default="")
     a = ap.parse_args()
     r = patch_renderer(a.work_dir)
+    r2 = patch_renderer_run(a.work_dir)
     t = patch_textfieldvalue(a.work_dir)
     c = patch_text_model_copy(a.work_dir)
-    print(json.dumps({"status": "applied_cleanly", "notes": f"renderer@{r} tfv@{t} copy@{c}"}))
+    print(json.dumps({"status": "applied_cleanly", "notes": f"renderer@{r} run@{r2} tfv@{t} copy@{c}"}))
 
 
 if __name__ == "__main__":
