@@ -27,15 +27,15 @@ PY
 
 # F-004 recon/flow: add a Text layer, open its text editor popup (row with the pencil), probe selection UI
 adb shell input tap 396 2068; sleep 4; shot 10_text_added
-adb shell input tap 400 1125; sleep 3; shot 11_text_row_tapped
-adb shell input tap 1020 1125; sleep 3; shot 12_pencil_tapped
+adb shell input tap 500 1680; sleep 3; shot 11_text_row_tapped
+adb shell input tap 1010 1680; sleep 3; shot 12_pencil_tapped
 adb shell input tap 540 800; sleep 2; shot 13_tap_in_popup
 adb shell input swipe 300 800 300 800 900; sleep 2; shot 14_longpress_in_popup
 adb shell input keyevent KEYCODE_BACK; sleep 2; shot 15_after_back
 # font picker and style tab, to learn what the font/colour controls are
-adb shell input tap 400 1215; sleep 3; shot 16_font_picker
+adb shell input tap 500 1820; sleep 3; shot 16_font_picker
 adb shell input keyevent KEYCODE_BACK; sleep 2
-adb shell input tap 328 1040; sleep 3; shot 17_style_tab
+adb shell input tap 490 1553; sleep 3; shot 17_style_tab
 adb logcat -d > "$O/logcat.txt"
 grep -E "FATAL EXCEPTION|AndroidRuntime|SaltyFlaw" "$O/logcat.txt" | head -80 > "$O/crash_lines.txt"
 adb shell dumpsys package $PKG | grep -E "versionName|versionCode" > "$O/version.txt"
