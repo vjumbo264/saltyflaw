@@ -12,11 +12,11 @@ Push a branch `emu/<name>` (or run `emulator-test.yml` manually). It downloads t
 Screenshots stay private because they show the original app's UI.
 
 ## Fast loop (watch mode)
-Run `watch.yml` (Actions > Watch > Run workflow, branch `wip`). It decompiles the base APK once (cached), boots the emulator once, then every ~25 s
+Run `watch.yml` (Actions > Watch > Run workflow, branch `wip-dev`). It decompiles the base APK once (cached), boots the emulator once, then every ~25 s
 checks `origin/wip`. On a new commit it copies the pristine decompile, applies patches, builds a debug-signed APK, runs the flow named in
 `tests/watch/current-flow.txt`, and pushes `watch/latest/` (report.md, screenshots, XML, recording.mp4, sf_log.txt) to branch
 `wip-results` of the PRIVATE reference repo. Read it with the PAT through the GitHub contents API. It exits after 30 min without a new commit.
-It only runs this repo's scripts on `wip` commits; it is not a remote shell and creates no releases or tags.
+It only runs this repo's scripts on `wip-dev` commits; it is not a remote shell and creates no releases or tags.
 
 ## Add a flow
 Create `tests/flows/<id>/run.sh` (args: apk, outdir; install with `adb install -r -g`, drive with `adb shell input`, `tap_text` helper in `smoke/run.sh`,

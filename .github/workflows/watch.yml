@@ -4,7 +4,7 @@ on:
     inputs:
       branch:
         description: Branch to watch
-        default: wip
+        default: wip-dev
 concurrency:
   group: watch-session
   cancel-in-progress: true

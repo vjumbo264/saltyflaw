@@ -3,7 +3,7 @@
 # on commits pushed to the `wip` branch. Not a remote shell: no input other than the commit itself.
 # env: GH_REPO, REF_TOKEN (private results repo), ANDROID_HOME, APKTOOL_JAR, PRISTINE (decompiled base dir)
 set -u
-REPO_DIR=${REPO_DIR:-$PWD}; BRANCH=${WATCH_BRANCH:-wip}; PKG=com.motionsalt.saltyflaw
+REPO_DIR=${REPO_DIR:-$PWD}; BRANCH=${WATCH_BRANCH:-wip-dev}; PKG=com.motionsalt.saltyflaw
 LAST=""; IDLE_LIMIT=1800; LAST_ACTIVITY=$(date +%s)
 BT="$ANDROID_HOME/build-tools/35.0.0"
 KS=/tmp/watch.jks

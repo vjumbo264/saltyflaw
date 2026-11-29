@@ -27,3 +27,5 @@
 - Preview EGL config is RGBA8888 (EGL_ALPHA_SIZE 8), so the alpha channel is real.
 
 - F-002 diagnostics: MarkerColorUi.DEBUG_TOASTS=true in the first fixed release shows "SaltyFlaw: marker long-press" on detection; failures always toast class+message. Remove the debug toast (flag=false) after Victor confirms on phone.
+
+- F-000B: the watched branch is `wip-dev` (not `wip`): a pre-existing branch `wip/f-002b-playhead-color` blocks creating `wip` (git ref directory conflict) and was not deleted. Results go to branch `wip-results` of the PRIVATE reference repo because screenshots show the original app's UI.
