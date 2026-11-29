@@ -23,9 +23,9 @@ git -C "$REPO_DIR" config user.name watch; git -C "$REPO_DIR" config user.email 
 publish(){ # $1 = outdir, $2 = sha
   local R=/tmp/results; rm -rf $R
   git clone -q "https://x-access-token:${REF_TOKEN}@github.com/vjumbo264/saltyflaw-reference.git" $R 2>/dev/null || return
-  cd $R; git checkout -q wip-results 2>/dev/null || git checkout -q --orphan wip-results
+  cd $R; git config user.name watch; git config user.email watch@example.invalid; git checkout -q wip-results 2>/dev/null || git checkout -q --orphan wip-results
   mkdir -p watch/latest; rm -rf watch/latest/*; cp -r "$1"/. watch/latest/; mkdir -p watch/history/$2; cp "$1"/report.md watch/history/$2/ 2>/dev/null
-  git add -A; git commit -qm "watch $2" ; git push -q -f origin wip-results; cd "$REPO_DIR"
+  git add -A; git commit -qm "watch $2" || echo "publish: commit failed"; git push -q -f origin wip-results || echo "publish: push failed"; cd "$REPO_DIR"
 }
 while true; do
   now=$(date +%s)
