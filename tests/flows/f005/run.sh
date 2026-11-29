@@ -29,8 +29,21 @@ adb shell input tap 962 1551; sleep 3; shot 11_animator_tab
 tap_text "^Add Animator$"; sleep 3; shot 12_add_animator
 adb shell input swipe 540 2100 540 1700 400; sleep 1
 adb shell input tap 540 2140; sleep 3; shot 12b_presets
-tap_text "Explosion"; sleep 2
-for i in 1 2 3 4; do if grep -q "NOT FOUND 'Explosion'" "$O/steps.txt"; then sed -i "/NOT FOUND 'Explosion'/d" "$O/steps.txt"; adb shell input swipe 540 2000 540 1500 400; sleep 1; tap_text "Explosion"; sleep 2; else break; fi; done
+for i in 1 2 3 4 5 6 7 8 9 10; do
+  adb shell uiautomator dump /sdcard/t.xml >/dev/null 2>&1; adb pull /sdcard/t.xml "$O/t.xml" >/dev/null 2>&1
+  XY=$(python3 - "$O/t.xml" <<'PY2'
+import re,sys
+x=open(sys.argv[1],encoding='utf-8',errors='ignore').read()
+for m in re.finditer(r'<node [^>]*?text="([^"]*)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',x):
+    if 'explosion' in m.group(1).lower():
+        a,b,c,d=map(int,m.groups()[1:])
+        if c>a and d>b and 1150<(b+d)//2<2250: print((a+c)//2,(b+d)//2); break
+PY2
+)
+  if [ -n "$XY" ]; then adb shell input tap $XY; echo "tapped Explosion at $XY (scroll $i)" >> "$O/steps.txt"; break; fi
+  adb shell input swipe 540 2100 540 1500 500; sleep 1
+done
+sleep 2
 shot 13_after_pick
 shot 14_applied
 adb shell input swipe 900 1420 300 1420 500; sleep 2; shot 15_scrub1
