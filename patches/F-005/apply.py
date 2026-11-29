@@ -112,7 +112,7 @@ def gen_smali(d: dict) -> str:
     spec, param, prop, cls, cat = L(d["spec"]), L(d["param"]), L(d["prop"]), L(d["cls"]), L(d["cat"])
     # (key, value) for From* values + wiggle; any unknown key is skipped by the catch (safe).
     vals = [("FROM_OPACITY", 0.0), ("FROM_POS_X", 0.0), ("FROM_POS_Y", -250.0), ("FROM_SCALE", 250.0),
-            ("FROM_ROTATION", 180.0)]
+            ("FROM_ROTATION", 180.0), ("SEL_RANDOM_SEED", 5.0)]
     wig_vals = [("WIGGLE_POS_X", 400.0), ("WIGGLE_POS_Y", 400.0), ("WIGGLE_ROTATION", 270.0),
                 ("WIG_RATE", 0.3), ("WIG_CORRELATION", 0.0)]
 
@@ -126,7 +126,7 @@ def gen_smali(d: dict) -> str:
         f"    move-result-object v6\n    invoke-virtual {{v4, v6}}, Ljava/util/LinkedHashSet;->add(Ljava/lang/Object;)Z\n"
         for k in ("POSITION", "ROTATION", "SCALE", "OPACITY"))
     wig_call = ""
-    if d["wig"]:
+    if False and d["wig"]:  # Wiggly = selector TYPE (loop presets); it replaced the range and kept text hidden (emulator main-47)
         _, wc, wm, we = d["wig"]
         wig_call = (f"    sget-object v6, L{we};->WIGGLY:L{we};\n"
                     f"    invoke-static {{v4, v6}}, L{wc};->{wm}({spec}L{we};){spec}\n"
