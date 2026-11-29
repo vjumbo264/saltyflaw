@@ -360,3 +360,7 @@ Append-only engineering notebook. Newest entries at the bottom. Never delete old
 ### 2026-11-29T03:00:00Z — Session 14: F-005 emulator main-47 (sf.52): preset shows in Presets list but text invisible at ALL times
 - Flow tests/flows/f005 reaches Add Animator > Presets > Text Explosion (scroll until visible). After applying, preview text is gone at 0s, 3.09s and 5s (14_applied/15_scrub1/16_scrub2). Cause (inferred): `Yyico227r(spec, WIGGLY)` switches the selector TYPE to Wiggly (used only by loop presets Wave/Jitter), which has constant full amount, so From values (opacity 0) apply to every character always. Built-in random presets (Random Fade, Pop Out...) get per-character randomness from `SEL_RANDOM_SEED` on the Range selector instead.
 - Fix: drop the Wiggly call, set SEL_RANDOM_SEED=5. Per-char direction is then not random (random TIMING only). Intent: build, rerun f005, expect text visible at 0s and bursting near clip end.
+
+### 2026-11-29T06:30:00Z — Session 15: F-005 root cause of invisible text (emulator main-48, sf.53)
+- Screenshots 14/15/16 show the text gone at 0s, 3s and 5s. Pop Out (pswitch_f in Dmla8, index 0xd) is an OUT preset and sweeps SEL_END 0->100 via C8eVEIl.l5z18uwsb(Spec,J,J). My preset used JRlVn4f (SEL_START 0->100, the IN sweep), so at t=0 every char was already selected and hidden.
+- Fix: patches/F-005/apply.py now discovers the static (Spec,J,J)->Spec method (anchor F005_SELECTOR_END_SWEEP) and calls it. Expect: text visible at 0s, bursting toward clip end. Next: push, build, run tests/flows/f005.
