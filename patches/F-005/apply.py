@@ -77,6 +77,10 @@ def discover(work: Path) -> dict:
     if not m:
         raise AnchorError("F005_SELECTOR_SWEEP", "static (Spec,J,J,Z)->Spec not found")
     sweep_m = m.group(1)
+    m = re.search(rf"^\.method public static (\w+)\(L{spec};JJ\)L{spec};", t, re.M)  # SEL_END 0->100 sweep (OUT presets)
+    if not m:
+        raise AnchorError("F005_SELECTOR_END_SWEEP", "static (Spec,J,J)->Spec not found")
+    end_m = m.group(1)
     m = re.search(rf"^\.method public static (\w+)\(Ljava/lang/String;JFL", t, re.M)  # unused guard
     prop = re.search(r"sget-object \w+, L([\w$/]+);->(?:POSITION|OPACITY):L\1;", t)
     if not prop:
@@ -103,7 +107,7 @@ def discover(work: Path) -> dict:
             wig = (g.relative_to(work).as_posix(), re.search(r"^\.class [^\n]*?L([\w$/]+);", gt, re.M).group(1), h.group(1), we)
             break
     return dict(file=f, cls=cls, list_field=list_field, sput=sput[0], preset=preset, cat=cat,
-                builder_if=builder_if, base_m=base_m, spec=spec, param=param, sweep_m=sweep_m,
+                builder_if=builder_if, base_m=base_m, spec=spec, param=param, sweep_m=sweep_m, end_m=end_m,
                 prop=prop, setter=setter, wig=wig)
 
 
@@ -188,8 +192,7 @@ def gen_smali(d: dict) -> str:
     :try_start
 {"".join(put(k, v) for k, v in vals)}{wig_call}    move-wide v5, v0
     move-wide v7, v2
-    const/4 v9, 0x0
-    invoke-static/range {{v4 .. v9}}, {cls}->{d["sweep_m"]}({spec}JJZ){spec}
+    invoke-static/range {{v4 .. v8}}, {cls}->{d["end_m"]}({spec}JJ){spec}
     move-result-object v4
     :try_end
     .catch Ljava/lang/Throwable; {{:try_start .. :try_end}} :fail
