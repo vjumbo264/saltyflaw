@@ -53,7 +53,7 @@
       "id": "F-005",
       "title": "Text Explosion parameter on the Flow text animation",
       "status": "in_progress",
-      "notes": "Preset-based patch (patches/F-005) added; built in CI, awaiting phone test of look. Recon in private ref repo."
+      "notes": "Session 15: preset now sweeps SEL_END like built-in OUT presets. Emulator emu/f005-play (run 46234776331, APK sf.55): text visible at 0s, characters disappear progressively during playback (frame 4: 'Keyflaw' gone, 'Text' still shown), all gone at clip end. Remaining: confirm outward displacement mid-burst (frames between), true radial explosion + Random direction; this is still a preset (not a Flow parameter)."
     },
     {
       "id": "F-001",
@@ -67,16 +67,11 @@
     "F-002"
   ],
   "next_steps": [
-    "F-002 extra: tint bookmark button, playhead line and pill with the marker's colour when playhead is on a marker (see FINDINGS 01:10Z)",
-    "F-004: probe AbCk1.jGzDquGpG and bXBfP.cQuMoAf in viewport and export; confirm UTF-16 offset and layer identity before applying fill",
-    "F-004: replace raw-text span keys with project/layer identity; cover identical text in two layers and test cache invalidation",
-    "F-004: after colour renders, route font/size/weight controls to selection and render per-range metrics; persist spans in project file",
-    "F-005: true radial explosion in the same glyph pipeline",
-    "F-001 MSPACK (last)",
-    "F-004: verify rdC00KvZj hook on emulator (flow f004); add invalidation if cache stale",
-    "F-004: font family, mixed size display, indicator for active highlight, export check",
-    "F-005 true radial explosion",
-    "F-001 MSPACK (last)"
+    "F-005: capture mid-burst frames (displacement visible?), then radial explosion/Random direction; mark done only with evidence",
+    "F-002 tint extra (low priority)",
+    "F-004 remaining work",
+    "Then F-006, F-008, F-007, F-001 in order",
+    "Run release.yml manually once per finished item (build.yml no longer releases)"
   ],
   "decisions": [
     "icon-mono-source.jpg corresponds to attachment 1795848045832_8b32f5a1.jpg (black-on-white mark)",
@@ -118,8 +113,8 @@
       "SIGNING_STORE_PASSWORD"
     ]
   },
-  "last_updated": "2026-11-29T00:20:00Z",
-  "last_session_note": "Session 14: F-002 done+verified. Tint extra requested by Victor: recon logged, not implemented. F-004/F-005/F-001 still open.",
+  "last_updated": "2026-11-29T06:48:42Z",
+  "last_session_note": "Session 15: F-005 invisibility fixed (SEL_END sweep); workflows changed so pushes build artifacts only; release.yml manual. Not yet done: F-005 radial/random, F-004.",
   "backlog": [
     {
       "id": "B-LANG",
