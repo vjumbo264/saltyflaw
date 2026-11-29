@@ -41,7 +41,6 @@ public final class SfDiag {
     // ---- framework-call probes (F-004 recon): call sites of Canvas/GLUtils are rewritten to these wrappers ----
     private static void fw(String kind) {
         try {
-            if (SpanStore.isEmpty()) return;
             StackTraceElement[] st = new Throwable().getStackTrace();
             if (st.length < 3) return;
             String key = "F:" + kind + ":" + st[2].getClassName() + "." + st[2].getMethodName();
