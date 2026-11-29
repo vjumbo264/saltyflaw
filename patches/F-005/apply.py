@@ -115,8 +115,8 @@ def gen_smali(d: dict) -> str:
     L = lambda n: "L%s;" % n
     spec, param, prop, cls, cat = L(d["spec"]), L(d["param"]), L(d["prop"]), L(d["cls"]), L(d["cat"])
     # (key, value) for From* values + wiggle; any unknown key is skipped by the catch (safe).
-    vals = [("FROM_OPACITY", 0.0), ("FROM_POS_X", 0.0), ("FROM_POS_Y", -250.0), ("FROM_SCALE", 250.0),
-            ("FROM_ROTATION", 180.0), ("SEL_RANDOM_SEED", 5.0)]
+    vals = [("FROM_OPACITY", 0.0), ("FROM_POS_X", 220.0), ("FROM_POS_Y", -250.0), ("FROM_SCALE", 250.0),
+            ("FROM_ROTATION", 180.0), ("SEL_RANDOM_SEED", 5.0), ("SEL_SMOOTHNESS", 100.0)]
     wig_vals = [("WIGGLE_POS_X", 400.0), ("WIGGLE_POS_Y", 400.0), ("WIGGLE_ROTATION", 270.0),
                 ("WIG_RATE", 0.3), ("WIG_CORRELATION", 0.0)]
 

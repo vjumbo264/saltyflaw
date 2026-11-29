@@ -51,7 +51,7 @@ adb shell input swipe 900 1420 300 1420 500; sleep 2; shot 16_scrub2
 # playhead is at clip end now: jump back to the previous keyframe, press play, capture rapid frames through the burst
 adb shell input tap 423 1178; sleep 2; shot 17_kf_start
 adb shell input tap 538 1178
-for n in 1 2 3 4 5 6 7 8; do adb exec-out screencap -p > "$O/play_$n.png"; sleep 0.3; done
+for n in 1 2 3 4 5 6 7 8 9 10 11 12; do adb exec-out screencap -p > "$O/play_$n.png"; sleep 0.1; done
 adb logcat -d | grep -i "SaltyFlaw" | tail -20 > "$O/sf_log.txt"
 adb logcat -d > "$O/logcat.txt"
 grep -E "FATAL EXCEPTION" -A8 "$O/logcat.txt" | head -30 > "$O/crash_lines.txt"
