@@ -28,8 +28,8 @@
     {
       "id": "F-000B",
       "title": "On-Actions emulator test harness",
-      "status": "in_progress",
-      "notes": "Probing ABIs and /dev/kvm."
+      "status": "done",
+      "notes": "Option A (x86_64 KVM, API30 google_apis, swiftshader). watch.yml demonstrated: wip-dev commit -> report+screenshots on wip-results in 208 s (build 37 s). Starter flows exist (smoke, f002, f004, f005). docs/TESTING.md written. Branch is wip-dev, not wip (ref conflict)."
     },
     {
       "id": "F-002",
@@ -111,8 +111,8 @@
       "SIGNING_STORE_PASSWORD"
     ]
   },
-  "last_updated": "2026-11-29T07:56:54Z",
-  "last_session_note": "Session 16: previous 't8ti8E is the text path' conclusion was WRONG (thumbnail generator). Viewport glyph pipeline still unlocated; next probe GL texture upload callers.",
+  "last_updated": "2026-11-29T09:35:45Z",
+  "last_session_note": "Session 16: F-000B done (watch loop works, 208 s). Working F-004 viewport text renderer hunt using watch loop on wip-dev.",
   "backlog": [
     {
       "id": "B-LANG",
