@@ -243,6 +243,37 @@ def diag_framework(work: Path, repo_root: Path) -> str:
     return f"fw rewrote {total} call sites"
 
 
+def diag_dukqpd(work: Path, repo_root: Path) -> str:
+    """TEMPORARY recon: probe every method that takes the text model DuKQPd as a parameter."""
+    if not (repo_root / "patches" / "F-004" / "DIAG_ON").exists():
+        return "dk off"
+    n = 0
+    meth = re.compile(r"^(\.method [^\n]*? ([\w$<>]+)\(([^)\n]*)\)[^\n]*\n)(.*?)^\.end method", re.M | re.S)
+    for f in smali_files(work):
+        s = read(f)
+        if "LDuKQPd;" not in s:
+            continue
+        cls = re.search(r"^\.class [^\n]*? L([^;]+);", s, re.M).group(1)
+        edits = []
+        for m in meth.finditer(s):
+            if m.group(2) in ("<init>", "<clinit>") or "LDuKQPd;" not in m.group(3) or cls == "DuKQPd":
+                continue
+            body = m.group(4)
+            lm = re.search(r"^ *\.locals (\d+)\n", body, re.M)
+            if not lm or int(lm.group(1)) < 1:
+                continue
+            om = re.search(r"^    [a-z][^\n]*\n", body[lm.end():], re.M)
+            if not om:
+                continue
+            pos = m.start(4) + lm.end() + om.start()
+            edits.append((pos, f"    const-string v0, \"DK:{cls}.{m.group(2)}\"\n\n    invoke-static {{v0}}, {PKG}/SfDiag;->hit(Ljava/lang/String;)V\n\n"))
+        for pos, ins in reversed(edits):
+            s = s[:pos] + ins + s[pos:]
+        if edits:
+            f.write_text(s, encoding="utf-8"); n += len(edits)
+    return f"dk probed {n} methods"
+
+
 PROBES = [("LbnjhuuwC", "KY6znr"), ("LbnjhuuwC", "MT6KOG0"), ("LbnjhuuwC", "SZCC6Zxc"), ("LbnjhuuwC", "HIaYuaO"),
           ("LbnjhuuwC", "HmBcV8tc"), ("LbnjhuuwC", "dZoFh"), ("LbnjhuuwC", "rdC00KvZj"), ("sDnRi", "Mpn9uRRZU"),
           ("sDnRi", "biHeCRgkA"), ("sDnRi", "Cu9VC"), ("t01", "KY6znr")]
@@ -514,7 +545,7 @@ def main() -> None:
     r2 = patch_renderer_run(a.work_dir)
     r3 = patch_layout_wrap(a.work_dir)
     r4 = patch_paragraph_wrap(a.work_dir)
-    dg = diag_wrap_drawtext(a.work_dir, a.repo_root) + ' ' + diag_probe(a.work_dir, a.repo_root) + ' ' + diag_framework(a.work_dir, a.repo_root)
+    dg = diag_wrap_drawtext(a.work_dir, a.repo_root) + ' ' + diag_probe(a.work_dir, a.repo_root) + ' ' + diag_framework(a.work_dir, a.repo_root) + ' ' + diag_dukqpd(a.work_dir, a.repo_root)
     t = patch_textfieldvalue(a.work_dir)
     c = patch_text_model_copy(a.work_dir)
     print(json.dumps({"status": "applied_cleanly", "notes": f"renderer@{r} run@{r2} layout@{r3} para@{r4} {dg} tfv@{t} copy@{c}"}))
