@@ -44,8 +44,8 @@ while true; do
     T1=$(date +%s); hb "build ok, running flow $FLOW"; echo "- build ok in $((T1-T0))s" >> $OUT/report.md
     APK=$(ls /tmp/watch-apks/*universal*.apk | head -1)
     adb shell pm clear $PKG >/dev/null 2>&1
-    adb shell screenrecord --time-limit 120 /sdcard/rec.mp4 >/dev/null 2>&1 &
-    bash "$REPO_DIR/tests/flows/$FLOW/run.sh" "$APK" $OUT/flow > $OUT/flow.log 2>&1
+    adb shell screenrecord --time-limit 120 /sdcard/rec.mp4 >/dev/null 2>&1 </dev/null &
+    timeout 900 bash "$REPO_DIR/tests/flows/$FLOW/run.sh" "$APK" $OUT/flow > $OUT/flow.log 2>&1 </dev/null; echo "flow exit $?" >> $OUT/report.md; hb "flow finished"
     adb shell pkill -2 screenrecord >/dev/null 2>&1; sleep 2; adb pull /sdcard/rec.mp4 $OUT/recording.mp4 >/dev/null 2>&1
     adb logcat -d | grep -i "SaltyFlaw\|AndroidRuntime\|FATAL" | tail -300 > $OUT/sf_log.txt
     T2=$(date +%s)
