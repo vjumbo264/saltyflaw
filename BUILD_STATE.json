@@ -67,7 +67,7 @@
     "F-002"
   ],
   "next_steps": [
-    "F-004: font/size/weight per selection, render per-range, persist spans in project JSON, export check",
+    "F-004: read t8ti8E.fzZ6OQ2f + AOAfod smali, hook per-range colour/font/size, key spans by layer id",
     "Then F-006, F-008, F-007, F-001"
   ],
   "decisions": [
@@ -111,8 +111,8 @@
       "SIGNING_STORE_PASSWORD"
     ]
   },
-  "last_updated": "2026-11-29T06:58:28Z",
-  "last_session_note": "Session 15: F-005 done; release.yml dispatched for F-005. Next: F-004 (render per-span font/size, persist spans).",
+  "last_updated": "2026-11-29T07:33:54Z",
+  "last_session_note": "Session 16: F-004 probe2 read. Live viewport text path = t8ti8E.fzZ6OQ2f (via AOAfod on preview-thumbnails thread). Next: decode keyflaw-1.6.0, read t8ti8E/AOAfod, hook per-range style there.",
   "backlog": [
     {
       "id": "B-LANG",
