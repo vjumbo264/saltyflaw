@@ -371,3 +371,5 @@ Append-only engineering notebook. Newest entries at the bottom. Never delete old
 
 ### 2026-11-29T07:45:00Z — Session 15: F-005 playback evidence
 - emu/f005-play run 46234776331 (APK sf.55 from build artifact run 46234610459): play_1..3 text intact, play_4 shows 'Keyflaw' removed and 'Text' remaining (per-character progressive burst/fade), play_5..8 blank (not yet confirmed whether text exploded away or UI left the editor; check play_5 full-frame next time). The "<=" button at (423,1178) jumps to the previous keyframe; play at (538,1178). Swipe scrubbing overshoots to clip end — avoid.
+
+### 2026-11-29T06:58:28Z — Session 15: F-005 done. Starting F-004. Previous item F-005 done, evidence: runs 46235486543, 46234776331, build 46235298664. Limitation logged in BUILD_STATE decisions.

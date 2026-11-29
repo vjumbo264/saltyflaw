@@ -91,3 +91,6 @@ Every patch script under `patches/<feature-id>/apply.py` uses **semantic pattern
 - Text tab: string-table entries "Type text here..." and "Font" -> the one helper class using both getters (F004_HELPER_CLASS); its text-row method `(String, Modifier, Composer, int)V` (F004_TEXT_ROW_SIG); the one caller that also calls the font-row method (F004_TAB_CLASS); hook inserted after that call.
 - Row composable: the unique static `(String,String,boolean,<Function1 interface>,<composer>,int)V` (F004_ROW_COMPOSABLE). Kotlin Unit singleton found via the `"kotlin.Unit"` string (F004_UNIT).
 - F-004 glyph-run method (the preview path): the single method with signature `(Canvas, String, int, int, X, int, Y, Paint)V` containing exactly one `Canvas.drawTextRun`; hook = entry of method (`TextSpanHook.apply(p1,p2,p7)`). Fails with F004_RUN_METHOD / F004_RUN_LOCALS / F004_RUN_REGS.
+
+## F-005 (added session 15)
+- F005_SELECTOR_END_SWEEP: static method (Spec,long,long)->Spec in the preset class (sweeps SEL_END 0->100). Used by OUT presets like Pop Out. Distinct from the (Spec,J,J,Z) SEL_START sweep used by IN presets.

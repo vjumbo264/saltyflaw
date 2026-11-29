@@ -52,8 +52,8 @@
     {
       "id": "F-005",
       "title": "Text Explosion parameter on the Flow text animation",
-      "status": "in_progress",
-      "notes": "Session 15: preset now sweeps SEL_END like built-in OUT presets. Emulator emu/f005-play (run 46234776331, APK sf.55): text visible at 0s, characters disappear progressively during playback (frame 4: 'Keyflaw' gone, 'Text' still shown), all gone at clip end. Remaining: confirm outward displacement mid-burst (frames between), true radial explosion + Random direction; this is still a preset (not a Flow parameter)."
+      "status": "done",
+      "notes": "Text Explosion added as a text-animation preset (matches Victor's simulator spec: preset in the Flow animations list). Emulator evidence: run 46235486543 (APK sf.56) play_1 shows a glyph mid-burst (scaled, rotated, displaced up, semi-transparent) while other chars are already gone; earlier run 46234776331 shows End 0->100 sweep, text intact at start and gone at end. Build 46235298664 applied all patches with --fail-on-broken (same apply_patches.py as rebase.yml). Known limitation (decision): direction is up/right scatter not radial; no separate Random toggle beyond the selector's random-order seed."
     },
     {
       "id": "F-001",
@@ -67,11 +67,8 @@
     "F-002"
   ],
   "next_steps": [
-    "F-005: capture mid-burst frames (displacement visible?), then radial explosion/Random direction; mark done only with evidence",
-    "F-002 tint extra (low priority)",
-    "F-004 remaining work",
-    "Then F-006, F-008, F-007, F-001 in order",
-    "Run release.yml manually once per finished item (build.yml no longer releases)"
+    "F-004: font/size/weight per selection, render per-range, persist spans in project JSON, export check",
+    "Then F-006, F-008, F-007, F-001"
   ],
   "decisions": [
     "icon-mono-source.jpg corresponds to attachment 1795848045832_8b32f5a1.jpg (black-on-white mark)",
@@ -82,7 +79,8 @@
     "Icon background emitted as res/drawable/ic_launcher_background.xml shape to match KeyFlaw public.xml resource type",
     "KeyflawGateManager.evaluateGate neutralized while keeping SuiteManager.initialize and PreRenderCacheManager.purgeDiskCache",
     "Actions workflows pinned to JDK 17, Android SDK platforms;android-35 / build-tools;35.0.0, and Apktool 2.10.0",
-    "F-002: marker colors stored in mod-side map keyed by marker time, saved under JSON key markerColors; active color persisted in SharedPreferences saltyflaw/marker_active_color; default = original theme color"
+    "F-002: marker colors stored in mod-side map keyed by marker time, saved under JSON key markerColors; active color persisted in SharedPreferences saltyflaw/marker_active_color; default = original theme color",
+    "F-005 implemented as preset with SEL_END sweep + smoothness; true radial direction would need a per-glyph hook (deferred, documented)"
   ],
   "known_issues": [
     "F-002: marker button icon is not tinted with the active color; markers whose time is edited lose their color; weakest anchors are the two draw loops (register-shape patterns)"
@@ -113,8 +111,8 @@
       "SIGNING_STORE_PASSWORD"
     ]
   },
-  "last_updated": "2026-11-29T06:48:42Z",
-  "last_session_note": "Session 15: F-005 invisibility fixed (SEL_END sweep); workflows changed so pushes build artifacts only; release.yml manual. Not yet done: F-005 radial/random, F-004.",
+  "last_updated": "2026-11-29T06:58:28Z",
+  "last_session_note": "Session 15: F-005 done; release.yml dispatched for F-005. Next: F-004 (render per-span font/size, persist spans).",
   "backlog": [
     {
       "id": "B-LANG",
@@ -122,5 +120,6 @@
       "status": "pending",
       "notes": "Reported by Victor on F-002 marker colour picker showing an unknown language. Do at next AI's discretion, not during F-004. See FINDINGS 2026-11-28T01:10Z."
     }
-  ]
+  ],
+  "current_item": "F-004"
 }

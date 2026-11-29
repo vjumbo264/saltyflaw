@@ -12,9 +12,9 @@ on:
         required: true
         type: string
       publish_release:
-        description: 'Publish signed APKs as a GitHub Release if all anchors pass'
+        description: 'Publish signed APKs as a GitHub Release if all anchors pass (default off: artifacts + report only)'
         required: false
-        default: true
+        default: false
         type: boolean
 
 permissions:
