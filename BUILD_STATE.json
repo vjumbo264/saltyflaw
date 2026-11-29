@@ -2,130 +2,28 @@
   "project": "SaltyFlaw",
   "repo": "vjumbo264/saltyflaw",
   "goal": "Personal mod of the KeyFlaw Android editor with five requested features, no loss of existing behaviour",
-  "status": "in_progress",
-  "current_phase": "F-004",
-  "phases": [
-    {
-      "id": "F-000",
-      "name": "Foundation, baseline build and branding",
-      "status": "done",
-      "notes": "CI build v1.0.3 and rebase.yml 1.6.0-selftest passed"
-    },
-    {
-      "id": "F-002",
-      "name": "Marker color selection via long-press",
-      "status": "done",
-      "notes": "released v1.0.6"
-    }
-  ],
+  "status": "blocked",
+  "current_item": "F-000",
+  "current_phase": "0",
+  "phases": [{"id":"0","name":"Foundation","status":"in_progress","notes":"scaffold pushed; APK download blocked"}],
   "queue": [
-    {
-      "id": "F-000",
-      "title": "Foundation, baseline build and branding",
-      "status": "done",
-      "notes": "Verified via build.yml (v1.0.3) and rebase.yml (1.6.0-selftest)"
-    },
-    {
-      "id": "F-000B",
-      "title": "On-Actions emulator test harness",
-      "status": "in_progress",
-      "notes": "Probing ABIs and /dev/kvm."
-    },
-    {
-      "id": "F-002",
-      "title": "Marker color selection via long-press",
-      "status": "done",
-      "notes": "Emulator-verified main-42 (sf.51): blue default marker + red marker after long-press picker; debug toasts off; logic tests cover default, set, two markers, save/reload, old project. Known limits: marker button icon not tinted; editing a marker's time drops its colour. Phone confirmation pending from Victor."
-    },
-    {
-      "id": "F-003",
-      "title": "Preview channel view switcher (Normal / Red / Green / Blue / Alpha)",
-      "status": "done",
-      "notes": "sf.27 emu/44-14: Red(26,26,26) Green(26,26,26) Blue(46,46,46) Alpha inside layer white, outside black (transparent), Normal(26,26,46) restored; matches CPU math. Emulator-verified. Awaiting Victor phone confirmation."
-    },
-    {
-      "id": "F-004",
-      "title": "Per-selection text styling in the text editor",
-      "status": "in_progress",
-      "notes": "Selection tracker (survives editor close) + Fill routing verified on emulator main-30 (span stored). Renderer hook (KY6znr) is not on the preview path, so nothing is drawn yet. See FINDINGS 2026-11-28T00:50Z. SCOPE (Victor): full styling - font family, colour, size, weight - in editor, preview and export; only colour is stored so far, nothing renders yet."
-    },
-    {
-      "id": "F-005",
-      "title": "Text Explosion parameter on the Flow text animation",
-      "status": "in_progress",
-      "notes": "Preset-based patch (patches/F-005) added; built in CI, awaiting phone test of look. Recon in private ref repo."
-    },
-    {
-      "id": "F-001",
-      "title": "MSPACK effects engine alongside KFPACK (LAST ITEM)",
-      "status": "pending",
-      "notes": ""
-    }
+    {"id":"F-000","title":"Foundation, baseline build, branding","status":"in_progress","notes":"scaffold only"},
+    {"id":"F-000B","title":"Emulator test harness","status":"pending","notes":""},
+    {"id":"F-002","title":"Marker color long-press","status":"pending","notes":""},
+    {"id":"F-003","title":"Channel view switcher","status":"pending","notes":""},
+    {"id":"F-004","title":"Per-selection text styling","status":"pending","notes":""},
+    {"id":"F-005","title":"Text Explosion on Flow","status":"pending","notes":""},
+    {"id":"F-006","title":"Text wrap box","status":"pending","notes":""},
+    {"id":"F-008","title":"Smart Export","status":"pending","notes":""},
+    {"id":"F-007","title":"Time Slice effect","status":"pending","notes":""},
+    {"id":"F-001","title":"MSPACK engine","status":"pending","notes":""}
   ],
-  "completed": [
-    "F-000",
-    "F-002"
-  ],
-  "next_steps": [
-    "F-002 extra: tint bookmark button, playhead line and pill with the marker's colour when playhead is on a marker (see FINDINGS 01:10Z)",
-    "F-004: probe AbCk1.jGzDquGpG and bXBfP.cQuMoAf in viewport and export; confirm UTF-16 offset and layer identity before applying fill",
-    "F-004: replace raw-text span keys with project/layer identity; cover identical text in two layers and test cache invalidation",
-    "F-004: after colour renders, route font/size/weight controls to selection and render per-range metrics; persist spans in project file",
-    "F-005: true radial explosion in the same glyph pipeline",
-    "F-001 MSPACK (last)",
-    "F-004: verify rdC00KvZj hook on emulator (flow f004); add invalidation if cache stale",
-    "F-004: font family, mixed size display, indicator for active highlight, export check",
-    "F-005 true radial explosion",
-    "F-001 MSPACK (last)"
-  ],
-  "decisions": [
-    "icon-mono-source.jpg corresponds to attachment 1795848045832_8b32f5a1.jpg (black-on-white mark)",
-    "icon-color-source.jpg corresponds to attachment 1795848053530_06ff7ef5.jpg (pale blue crystal on dark background)",
-    "applicationId set to com.motionsalt.saltyflaw for side-by-side installation with KeyFlaw",
-    "Single-place app name configured in branding/app_name.txt (SaltyFlaw)",
-    "Version scheme: versionName <base>-sf.<run_number>, versionCode 10000 + <run_number> for monotonic in-place updates",
-    "Icon background emitted as res/drawable/ic_launcher_background.xml shape to match KeyFlaw public.xml resource type",
-    "KeyflawGateManager.evaluateGate neutralized while keeping SuiteManager.initialize and PreRenderCacheManager.purgeDiskCache",
-    "Actions workflows pinned to JDK 17, Android SDK platforms;android-35 / build-tools;35.0.0, and Apktool 2.10.0",
-    "F-002: marker colors stored in mod-side map keyed by marker time, saved under JSON key markerColors; active color persisted in SharedPreferences saltyflaw/marker_active_color; default = original theme color"
-  ],
-  "known_issues": [
-    "F-002: marker button icon is not tinted with the active color; markers whose time is edited lose their color; weakest anchors are the two draw loops (register-shape patterns)"
-  ],
-  "reference": {
-    "source_available": false,
-    "versions": [
-      {
-        "version": "1.6.0 (build 42)",
-        "tag": "keyflaw-1.6.0",
-        "release_url": "https://github.com/vjumbo264/saltyflaw-reference/releases/tag/keyflaw-1.6.0",
-        "sha256": "d02d8f686b75210ccdfd4dbfe321b146aaaff1933b357cfcbcd26c30b4b8b275",
-        "repo": "vjumbo264/saltyflaw-reference (private)"
-      }
-    ],
-    "license_summary": "Bundled assets/depth uses Apache 2.0 (Depth Anything V2) and MIT (MiDaS v2.1); KeyFlaw proprietary bytecode has no bundled OSS license \u2014 keep repository private."
-  },
-  "deployment": {
-    "urls": [
-      "https://github.com/vjumbo264/saltyflaw/releases/tag/v1.0.3"
-    ],
-    "release_tag": "v1.0.3",
-    "secrets_expected": [
-      "REFERENCE_REPO_TOKEN",
-      "SIGNING_KEYSTORE_BASE64",
-      "SIGNING_KEY_ALIAS",
-      "SIGNING_KEY_PASSWORD",
-      "SIGNING_STORE_PASSWORD"
-    ]
-  },
-  "last_updated": "2026-11-29T00:20:00Z",
-  "last_session_note": "Session 14: F-002 done+verified. Tint extra requested by Victor: recon logged, not implemented. F-004/F-005/F-001 still open.",
-  "backlog": [
-    {
-      "id": "B-LANG",
-      "title": "All SaltyFlaw-added UI text must follow the app/system language (English default)",
-      "status": "pending",
-      "notes": "Reported by Victor on F-002 marker colour picker showing an unknown language. Do at next AI's discretion, not during F-004. See FINDINGS 2026-11-28T01:10Z."
-    }
-  ]
+  "completed": ["repo scaffold"],
+  "next_steps": ["Get KeyFlaw APK into reach of GitHub Actions (fresh link usable from Actions, or upload to saltyflaw-reference release)", "Attach the two icon images", "Write build.yml/rebase.yml, decompile with apktool in Actions"],
+  "decisions": ["MIT for own code", "BUILD_PROMPT.md stubbed (contains PAT)"],
+  "known_issues": ["APK link unreachable from chat sandbox", "icon images not provided"],
+  "reference": {"source_available": false, "versions": [], "license_summary": ""},
+  "deployment": {"urls": [], "release_tag": "", "secrets_expected": ["REFERENCE_REPO_TOKEN","SIGNING_KEYSTORE_B64","SIGNING_STORE_PASSWORD","SIGNING_KEY_ALIAS","SIGNING_KEY_PASSWORD"]},
+  "last_updated": "2026-11-29T06:21:38Z",
+  "last_session_note": "Pushed scaffold; stopped because APK and icons unavailable in this environment."
 }
