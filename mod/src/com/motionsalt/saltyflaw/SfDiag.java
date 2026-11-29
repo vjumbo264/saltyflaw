@@ -37,4 +37,28 @@ public final class SfDiag {
             SfLog.i(sb.toString());
         } catch (Throwable t) { /* ignore */ }
     }
+
+    // ---- framework-call probes (F-004 recon): call sites of Canvas/GLUtils are rewritten to these wrappers ----
+    private static void fw(String kind) {
+        try {
+            if (SpanStore.isEmpty()) return;
+            StackTraceElement[] st = new Throwable().getStackTrace();
+            if (st.length < 3) return;
+            String key = "F:" + kind + ":" + st[2].getClassName() + "." + st[2].getMethodName();
+            synchronized (SEEN) {
+                Integer c = SEEN.get(key); int n = c == null ? 0 : c;
+                if (n >= 3 || SEEN.size() > 400) return;
+                SEEN.put(key, n + 1);
+            }
+            StringBuilder sb = new StringBuilder("DIAG fw ").append(kind).append(" thread=").append(Thread.currentThread().getName()).append(" stack:");
+            for (int i = 2; i < st.length && i < 12; i++) sb.append(" < ").append(st[i].getClassName()).append('.').append(st[i].getMethodName());
+            SfLog.i(sb.toString());
+        } catch (Throwable t) { /* ignore */ }
+    }
+    public static void drawPath(android.graphics.Canvas c, android.graphics.Path p, android.graphics.Paint pt) { fw("drawPath"); c.drawPath(p, pt); }
+    public static void drawBitmapXY(android.graphics.Canvas c, android.graphics.Bitmap b, float x, float y, android.graphics.Paint pt) { fw("drawBitmapXY"); c.drawBitmap(b, x, y, pt); }
+    public static void drawBitmapRR(android.graphics.Canvas c, android.graphics.Bitmap b, android.graphics.Rect a, android.graphics.Rect d, android.graphics.Paint pt) { fw("drawBitmapRR"); c.drawBitmap(b, a, d, pt); }
+    public static void drawText(android.graphics.Canvas c, String t, float x, float y, android.graphics.Paint pt) { fw("drawText"); c.drawText(t, x, y, pt); }
+    public static void texImage2D4(int a, int b, android.graphics.Bitmap bm, int d) { fw("texImage2D"); android.opengl.GLUtils.texImage2D(a, b, bm, d); }
+    public static void texImage2D5(int a, int b, int c, android.graphics.Bitmap bm, int d) { fw("texImage2D5"); android.opengl.GLUtils.texImage2D(a, b, c, bm, d); }
 }

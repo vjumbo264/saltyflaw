@@ -209,6 +209,40 @@ def diag_wrap_drawtext(work: Path, repo_root: Path) -> str:
     return f"diag wrapped {n} methods"
 
 
+FW_REWRITES = [
+    (r"invoke-virtual(/range)? (\{[^}]*\}), Landroid/graphics/Canvas;->drawPath\(Landroid/graphics/Path;Landroid/graphics/Paint;\)V",
+     "drawPath", "Landroid/graphics/Canvas;Landroid/graphics/Path;Landroid/graphics/Paint;"),
+    (r"invoke-virtual(/range)? (\{[^}]*\}), Landroid/graphics/Canvas;->drawBitmap\(Landroid/graphics/Bitmap;FFLandroid/graphics/Paint;\)V",
+     "drawBitmapXY", "Landroid/graphics/Canvas;Landroid/graphics/Bitmap;FFLandroid/graphics/Paint;"),
+    (r"invoke-virtual(/range)? (\{[^}]*\}), Landroid/graphics/Canvas;->drawBitmap\(Landroid/graphics/Bitmap;Landroid/graphics/Rect;Landroid/graphics/Rect;Landroid/graphics/Paint;\)V",
+     "drawBitmapRR", "Landroid/graphics/Canvas;Landroid/graphics/Bitmap;Landroid/graphics/Rect;Landroid/graphics/Rect;Landroid/graphics/Paint;"),
+    (r"invoke-virtual(/range)? (\{[^}]*\}), Landroid/graphics/Canvas;->drawText\(Ljava/lang/String;FFLandroid/graphics/Paint;\)V",
+     "drawText", "Landroid/graphics/Canvas;Ljava/lang/String;FFLandroid/graphics/Paint;"),
+    (r"invoke-static(/range)? (\{[^}]*\}), Landroid/opengl/GLUtils;->texImage2D\(IILandroid/graphics/Bitmap;I\)V",
+     "texImage2D4", "IILandroid/graphics/Bitmap;I"),
+    (r"invoke-static(/range)? (\{[^}]*\}), Landroid/opengl/GLUtils;->texImage2D\(IIILandroid/graphics/Bitmap;I\)V",
+     "texImage2D5", "IIILandroid/graphics/Bitmap;I"),
+]
+
+
+def diag_framework(work: Path, repo_root: Path) -> str:
+    """TEMPORARY recon: route Canvas/GLUtils drawing calls through SfDiag wrappers that log the caller stack (only after a span exists)."""
+    if not (repo_root / "patches" / "F-004" / "DIAG_ON").exists():
+        return "fw off"
+    total = 0
+    for f in smali_files(work):
+        s = read(f)
+        if "Landroid/graphics/Canvas;->draw" not in s and "GLUtils;->texImage2D" not in s:
+            continue
+        o = s
+        for pat, name, desc in FW_REWRITES:
+            s, k = re.subn(pat, lambda m: f"invoke-static{m.group(1) or ''} {m.group(2)}, {PKG}/SfDiag;->{name}({desc})V", s)
+            total += k
+        if s != o:
+            f.write_text(s, encoding="utf-8")
+    return f"fw rewrote {total} call sites"
+
+
 PROBES = [("LbnjhuuwC", "KY6znr"), ("LbnjhuuwC", "MT6KOG0"), ("LbnjhuuwC", "SZCC6Zxc"), ("LbnjhuuwC", "HIaYuaO"),
           ("LbnjhuuwC", "HmBcV8tc"), ("LbnjhuuwC", "dZoFh"), ("LbnjhuuwC", "rdC00KvZj"), ("sDnRi", "Mpn9uRRZU"),
           ("sDnRi", "biHeCRgkA"), ("sDnRi", "Cu9VC"), ("t01", "KY6znr")]
@@ -480,7 +514,7 @@ def main() -> None:
     r2 = patch_renderer_run(a.work_dir)
     r3 = patch_layout_wrap(a.work_dir)
     r4 = patch_paragraph_wrap(a.work_dir)
-    dg = diag_wrap_drawtext(a.work_dir, a.repo_root) + ' ' + diag_probe(a.work_dir, a.repo_root)
+    dg = diag_wrap_drawtext(a.work_dir, a.repo_root) + ' ' + diag_probe(a.work_dir, a.repo_root) + ' ' + diag_framework(a.work_dir, a.repo_root)
     t = patch_textfieldvalue(a.work_dir)
     c = patch_text_model_copy(a.work_dir)
     print(json.dumps({"status": "applied_cleanly", "notes": f"renderer@{r} run@{r2} layout@{r3} para@{r4} {dg} tfv@{t} copy@{c}"}))
