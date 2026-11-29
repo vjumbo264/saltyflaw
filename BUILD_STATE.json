@@ -67,6 +67,7 @@
     "F-002"
   ],
   "next_steps": [
+    "F-002 extra: tint bookmark button, playhead line and pill with the marker's colour when playhead is on a marker (see FINDINGS 01:10Z)",
     "F-004: probe AbCk1.jGzDquGpG and bXBfP.cQuMoAf in viewport and export; confirm UTF-16 offset and layer identity before applying fill",
     "F-004: replace raw-text span keys with project/layer identity; cover identical text in two layers and test cache invalidation",
     "F-004: after colour renders, route font/size/weight controls to selection and render per-range metrics; persist spans in project file",
@@ -118,7 +119,7 @@
     ]
   },
   "last_updated": "2026-11-29T00:20:00Z",
-  "last_session_note": "Verified archived 1.6.0 base; traced two candidate glyph draw consumers. No emulator run or feature implementation in this checkpoint. See docs/FINDINGS.md.",
+  "last_session_note": "Session 14: F-002 done+verified. Tint extra requested by Victor: recon logged, not implemented. F-004/F-005/F-001 still open.",
   "backlog": [
     {
       "id": "B-LANG",
