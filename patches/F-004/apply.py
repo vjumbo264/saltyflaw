@@ -209,6 +209,37 @@ def diag_wrap_drawtext(work: Path, repo_root: Path) -> str:
     return f"diag wrapped {n} methods"
 
 
+PROBES = [("AbCk1", "jGzDquGpG"), ("bXBfP", "cQuMoAf"), ("AbCk1", "Gb9qrtXv"), ("dNIjo", "fzZ6OQ2f"),
+          ("t01", "Gy1Mj"), ("HYqT7bU", "fzZ6OQ2f"), ("Gknxw5QGN", "Gb9qrtXv"), ("sDnRi", "BI40Wi10Y")]
+
+
+def diag_probe(work: Path, repo_root: Path) -> str:
+    """TEMPORARY recon (only with patches/F-004/DIAG_ON): log first hits of glyph-pipeline candidates (1.6.0 names)."""
+    if not (repo_root / "patches" / "F-004" / "DIAG_ON").exists():
+        return "probe off"
+    done = []
+    for stem, mname in PROBES:
+        f = next((p for p in smali_files(work) if p.name == stem + ".smali"), None)
+        if f is None:
+            continue
+        s = read(f)
+        for m in re.finditer(rf"^\.method [^\n]*? {mname}\([^\n]*\n(.*?)^\.end method", s, re.M | re.S):
+            body = m.group(1)
+            lm = re.search(r"^ *\.locals (\d+)\n", body, re.M)
+            if not lm or int(lm.group(1)) < 1:
+                continue
+            om = re.search(r"^    [a-z][^\n]*\n", body[lm.end():], re.M)
+            if not om:
+                continue
+            pos = m.start(1) + lm.end() + om.start()
+            ins = f"    const-string v0, \"{stem}.{mname}\"\n\n    invoke-static {{v0}}, {PKG}/SfDiag;->hit(Ljava/lang/String;)V\n\n"
+            s = s[:pos] + ins + s[pos:]
+            f.write_text(s, encoding="utf-8")
+            done.append(f"{stem}.{mname}")
+            break
+    return "probe " + ",".join(done)
+
+
 def is_function1(work: Path, cls: str) -> bool:
     """True when `cls` is an interface whose abstract method is invoke(Object)Object (a one-argument lambda type)."""
     for d in sorted(work.glob("smali*")):
@@ -448,7 +479,7 @@ def main() -> None:
     r2 = patch_renderer_run(a.work_dir)
     r3 = patch_layout_wrap(a.work_dir)
     r4 = patch_paragraph_wrap(a.work_dir)
-    dg = diag_wrap_drawtext(a.work_dir, a.repo_root)
+    dg = diag_wrap_drawtext(a.work_dir, a.repo_root) + ' ' + diag_probe(a.work_dir, a.repo_root)
     t = patch_textfieldvalue(a.work_dir)
     c = patch_text_model_copy(a.work_dir)
     print(json.dumps({"status": "applied_cleanly", "notes": f"renderer@{r} run@{r2} layout@{r3} para@{r4} {dg} tfv@{t} copy@{c}"}))

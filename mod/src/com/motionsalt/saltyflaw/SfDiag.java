@@ -22,4 +22,19 @@ public final class SfDiag {
             SfLog.i(sb.toString());
         } catch (Throwable t) { /* ignore */ }
     }
+
+    /** Ungated probe: logs the first 6 hits per name with a short stack (no user text). */
+    public static void hit(String name) {
+        try {
+            synchronized (SEEN) {
+                Integer c = SEEN.get("H:" + name); int n = c == null ? 0 : c;
+                if (n >= 6 || SEEN.size() > 300) return;
+                SEEN.put("H:" + name, n + 1);
+            }
+            StringBuilder sb = new StringBuilder("DIAG hit ").append(name).append(" thread=").append(Thread.currentThread().getName()).append(" stack:");
+            StackTraceElement[] st = new Throwable().getStackTrace();
+            for (int i = 1; i < st.length && i < 14; i++) sb.append(" < ").append(st[i].getClassName()).append('.').append(st[i].getMethodName());
+            SfLog.i(sb.toString());
+        } catch (Throwable t) { /* ignore */ }
+    }
 }
