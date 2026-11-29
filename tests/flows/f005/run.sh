@@ -28,7 +28,7 @@ adb shell input tap 396 2068; sleep 4; shot 10_text_added
 adb shell input tap 962 1551; sleep 3; shot 11_animator_tab
 tap_text "^Add Animator$"; sleep 3; shot 12_add_animator
 adb shell input swipe 540 2100 540 1700 400; sleep 1
-tap_text "^Presets$"; sleep 3; shot 12b_presets
+adb shell input tap 540 2140; sleep 3; shot 12b_presets
 tap_text "Explosion"; sleep 2
 for i in 1 2 3 4; do if grep -q "NOT FOUND 'Explosion'" "$O/steps.txt"; then sed -i "/NOT FOUND 'Explosion'/d" "$O/steps.txt"; adb shell input swipe 540 2000 540 1500 400; sleep 1; tap_text "Explosion"; sleep 2; else break; fi; done
 shot 13_after_pick
