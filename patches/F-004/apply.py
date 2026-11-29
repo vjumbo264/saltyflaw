@@ -209,8 +209,9 @@ def diag_wrap_drawtext(work: Path, repo_root: Path) -> str:
     return f"diag wrapped {n} methods"
 
 
-PROBES = [("AbCk1", "jGzDquGpG"), ("bXBfP", "cQuMoAf"), ("AbCk1", "Gb9qrtXv"), ("dNIjo", "fzZ6OQ2f"),
-          ("t01", "Gy1Mj"), ("HYqT7bU", "fzZ6OQ2f"), ("Gknxw5QGN", "Gb9qrtXv"), ("sDnRi", "BI40Wi10Y")]
+PROBES = [("LbnjhuuwC", "KY6znr"), ("LbnjhuuwC", "MT6KOG0"), ("LbnjhuuwC", "SZCC6Zxc"), ("LbnjhuuwC", "HIaYuaO"),
+          ("LbnjhuuwC", "HmBcV8tc"), ("LbnjhuuwC", "dZoFh"), ("LbnjhuuwC", "rdC00KvZj"), ("sDnRi", "Mpn9uRRZU"),
+          ("sDnRi", "biHeCRgkA"), ("sDnRi", "Cu9VC"), ("t01", "KY6znr")]
 
 
 def diag_probe(work: Path, repo_root: Path) -> str:
