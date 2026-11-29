@@ -1,8 +1,8 @@
-name: Build & Release SaltyFlaw
+name: Build SaltyFlaw (artifacts only)
 
 on:
   push:
-    branches: [main]
+    branches: [main, wip]
     paths:
       - 'mod/**'
       - 'patches/**'
@@ -139,23 +139,9 @@ jobs:
         run: |
           python3 scripts/smoke_test_apk.py             --apk-dir /tmp/out-apks             --repo-root "$PWD"             --aapt2-bin "${ANDROID_HOME}/build-tools/${BUILD_TOOLS_VERSION}/aapt2"             --apksigner-bin "${ANDROID_HOME}/build-tools/${BUILD_TOOLS_VERSION}/apksigner"             --zipalign-bin "${ANDROID_HOME}/build-tools/${BUILD_TOOLS_VERSION}/zipalign"             --expected-version-name "${VERSION_NAME}"             --expected-version-code "${VERSION_CODE}"
 
-      - name: Publish GitHub Release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          cp /tmp/REBASE_REPORT.md /tmp/release-notes.md
-          {
-            echo ""
-            echo "### File sizes and SHA-256 (compare after downloading; a different size or hash means a damaged download)"
-            echo '```'
-            (cd /tmp/out-apks && for f in *.apk; do printf '%s  %s bytes\n' "$f" "$(stat -c%s "$f")"; sha256sum "$f"; done)
-            echo '```'
-          } >> /tmp/release-notes.md
-          echo "" >> /tmp/release-notes.md
-          echo "Based on KeyFlaw 1.6.0, unofficial mod. Does not include the original app." >> /tmp/release-notes.md
-          echo "Recommended download for modern Android phones: \`saltyflaw-v${VERSION_NAME}-arm64-v8a.apk\`." >> /tmp/release-notes.md
-          ASSETS=(/tmp/out-apks/*.apk)
-          if compgen -G "samples/mspack/*.mspack" > /dev/null; then
-            ASSETS+=(samples/mspack/*.mspack)
-          fi
-          gh release create "${RELEASE_TAG}" "${ASSETS[@]}"             --repo "${GITHUB_REPOSITORY}"             --title "SaltyFlaw ${RELEASE_TAG} (v${VERSION_NAME})"             --notes-file /tmp/release-notes.md
+      - name: Upload APKs as workflow artifact (no release, no tag)
+        uses: actions/upload-artifact@v4
+        with:
+          name: saltyflaw-apks
+          path: /tmp/out-apks/*.apk
+          retention-days: 14

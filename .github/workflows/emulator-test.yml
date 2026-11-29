@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 jobs:
   emu:
     runs-on: ubuntu-latest
@@ -21,8 +22,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p /tmp/apk
-          gh release download --repo "$GITHUB_REPOSITORY" --pattern '*universal*.apk' --dir /tmp/apk || gh release download --repo "$GITHUB_REPOSITORY" --pattern '*.apk' --dir /tmp/apk
-          ls -l /tmp/apk
+          RUN=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow build.yml --branch main --status success --limit 1 --json databaseId -q '.[0].databaseId')
+          echo "using build run $RUN"
+          gh run download "$RUN" --repo "$GITHUB_REPOSITORY" --name saltyflaw-apks --dir /tmp/apk
+          ls -l /tmp/apk; ls /tmp/apk/*universal*.apk | head -1 > /tmp/apk/.pick
       - name: Run emulator flow
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -32,7 +35,7 @@ jobs:
           profile: pixel_5
           disable-animations: true
           emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
-          script: bash tests/flows/$(cat tests/flows/ACTIVE 2>/dev/null || echo smoke)/run.sh "$(ls /tmp/apk/*.apk | head -1)" /tmp/out/smoke
+          script: bash tests/flows/$(cat tests/flows/ACTIVE 2>/dev/null || echo smoke)/run.sh "$(cat /tmp/apk/.pick)" /tmp/out/smoke
       - name: Push output to PRIVATE reference repo
         if: always()
         env:

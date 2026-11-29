@@ -364,3 +364,7 @@ Append-only engineering notebook. Newest entries at the bottom. Never delete old
 ### 2026-11-29T06:30:00Z — Session 15: F-005 root cause of invisible text (emulator main-48, sf.53)
 - Screenshots 14/15/16 show the text gone at 0s, 3s and 5s. Pop Out (pswitch_f in Dmla8, index 0xd) is an OUT preset and sweeps SEL_END 0->100 via C8eVEIl.l5z18uwsb(Spec,J,J). My preset used JRlVn4f (SEL_START 0->100, the IN sweep), so at t=0 every char was already selected and hidden.
 - Fix: patches/F-005/apply.py now discovers the static (Spec,J,J)->Spec method (anchor F005_SELECTOR_END_SWEEP) and calls it. Expect: text visible at 0s, bursting toward clip end. Next: push, build, run tests/flows/f005.
+
+### 2026-11-29T07:00:00Z — Session 15: release policy change
+- New prompt: pushes never create releases. Earlier builds v1.0.47..v1.0.54 were iteration builds auto-released (spam; not deleted, per rules). build.yml now uploads artifact `saltyflaw-apks` only (also triggers on `wip`); release.yml (manual, input item_id) holds the old publish step; emulator-test.yml downloads the latest successful build.yml artifact instead of the latest release.
+- F-005 progress: sf.54 fixed invisibility (text visible at t=0, gone at clip end). Mid-burst frames still unseen; flow now steps back with the "<=" button (run emu/f005-kf).
