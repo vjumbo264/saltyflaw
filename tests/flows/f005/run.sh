@@ -48,11 +48,8 @@ shot 13_after_pick
 shot 14_applied
 adb shell input swipe 900 1420 300 1420 500; sleep 2; shot 15_scrub1
 adb shell input swipe 900 1420 300 1420 500; sleep 2; shot 16_scrub2
-adb shell input swipe 900 1420 700 1420 400; sleep 2; shot 17_scrub3a
-adb shell input swipe 900 1420 750 1420 400; sleep 2; shot 17_scrub3b
-adb shell input swipe 900 1420 750 1420 400; sleep 2; shot 17_scrub3c
-adb shell input swipe 900 1420 750 1420 400; sleep 2; shot 17_scrub3d
-adb shell input swipe 900 1420 300 1420 500; sleep 2; shot 18_scrub_end
+# playhead is at clip end now; step back through keyframes with the "<=" transport button
+for n in a b c d; do adb shell input tap 423 1178; sleep 2; shot 17_prevkf_$n; done
 adb logcat -d | grep -i "SaltyFlaw" | tail -20 > "$O/sf_log.txt"
 adb logcat -d > "$O/logcat.txt"
 grep -E "FATAL EXCEPTION" -A8 "$O/logcat.txt" | head -30 > "$O/crash_lines.txt"
