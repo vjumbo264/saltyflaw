@@ -22,6 +22,7 @@ for m in re.finditer(r'<node [^>]*?(?:text|content-desc)="([^"]*)"[^>]*?bounds="
         a,b,c,d=map(int,m.groups()[1:]); print((a+c)//2,(b+d)//2); break
 PY
   XY=$(cat "$O/tap_xy.txt"); if [ -n "$XY" ]; then adb shell input tap $XY; echo "tapped '$1' at $XY" >> "$O/steps.txt"; else echo "NOT FOUND '$1'" >> "$O/steps.txt"; fi
+}
 # F-005 flow: text layer -> Animator tab -> Add Animator -> Text Explosion -> scrub
 adb shell input tap 396 2068; sleep 4; shot 10_text_added
 adb shell input tap 962 1551; sleep 3; shot 11_animator_tab
