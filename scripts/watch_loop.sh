@@ -44,10 +44,11 @@ while true; do
     T1=$(date +%s); hb "build ok, running flow $FLOW"; echo "- build ok in $((T1-T0))s" >> $OUT/report.md
     APK=$(ls /tmp/watch-apks/*universal*.apk | head -1)
     adb shell pm clear $PKG >/dev/null 2>&1
+    adb logcat -c; (adb logcat -s SaltyFlaw:I AndroidRuntime:E > $OUT/sf_stream.txt 2>&1 </dev/null &) ; LCPID=$!
     adb shell screenrecord --time-limit 120 /sdcard/rec.mp4 >/dev/null 2>&1 </dev/null &
     timeout 900 bash "$REPO_DIR/tests/flows/$FLOW/run.sh" "$APK" $OUT/flow > $OUT/flow.log 2>&1 </dev/null; echo "flow exit $?" >> $OUT/report.md; hb "flow finished"
     adb shell pkill -2 screenrecord >/dev/null 2>&1; sleep 2; adb pull /sdcard/rec.mp4 $OUT/recording.mp4 >/dev/null 2>&1
-    adb logcat -d -s SaltyFlaw:I AndroidRuntime:E > $OUT/sf_log.txt; adb logcat -d | grep -c "FATAL EXCEPTION" > $OUT/fatal_count.txt
+    sleep 2; pkill -f "logcat -s SaltyFlaw" ; mv $OUT/sf_stream.txt $OUT/sf_log.txt; adb logcat -d | grep -c "FATAL EXCEPTION" > $OUT/fatal_count.txt
     T2=$(date +%s)
     echo "- flow '$FLOW' done; commit-to-screenshot $((T2-T0))s" >> $OUT/report.md
     cat $OUT/fatal_count.txt | sed 's/^/- fatal exceptions: /' >> $OUT/report.md
