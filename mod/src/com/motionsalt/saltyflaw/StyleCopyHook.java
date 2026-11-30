@@ -98,6 +98,9 @@ public final class StyleCopyHook {
     static int toArgb(long c) {
         // Compose sRGB Color: bits 63..56 alpha(8) , 55..48 red(8)... when stored as half-floats it differs;
         // ColorKt.toArgb is the only exact route, so the patched app converts through it when available.
+        // KeyFlaw 1.6.0 keeps text colours as a plain ARGB int in the LOW 32 bits (seen: 0xffffd60a); only fall back to the
+        // Compose packing (ARGB in the high 32 bits) when the low half carries no colour.
+        if ((c >>> 32) == 0L) return (int) c;
         return (int) (c >>> 32);
     }
 

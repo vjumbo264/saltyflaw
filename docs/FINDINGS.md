@@ -427,3 +427,7 @@ Append-only engineering notebook. Newest entries at the bottom. Never delete old
 ### 2026-11-30T08:20:00Z — Session 18: root cause of "white text" = no invalidation
 - Run de4f8c5: after `span stored`, `TextOverride.has` is never called again, even after playhead seeks: the layer bitmap is cached and the patched copy returned the OLD model object (equal => state flow conflates, no redraw).
 - Intent: copy patch now keeps the old look but returns the NEW model object with old size/colour/weight/font written back and size flipped by 1 ULP (StyleCopyHook.nudge; flipping again restores exactly, no drift). Expect `F004 has?` + `override drew` and yellow World. Risk: iput on final fields (same class, should verify), 1-ULP size may show as 20.000002 in saved JSON (cosmetic; log if so).
+
+### 2026-11-30T08:40:00Z — Session 18: preview repaint FIXED, colour packing found
+- Run a3ad6b2: with the 1-ULP size nudge on the returned model, `F004 has? ... -> true` and `override drew spans=1` fire right after `span stored`; "World" is drawn as its own span (so invalidation + override path are proven for REAL selection routing, DEBUG_FORCE off).
+- Run f52930b log: `F004 colour raw=0xffffd60a old=0xffffffff` => KeyFlaw text colours are plain ARGB in the LOW 32 bits of the Long, NOT Compose packed (toArgb used the high half => 0 => black World). Fix: toArgb returns (int)c when high half is 0.
