@@ -16,7 +16,7 @@ public final class SfDiag {
                 if (n >= 12) return;
                 SEEN.put(name, n + 1);
             }
-            StringBuilder sb = new StringBuilder("DIAG draws-text ").append(name).append(" thread=").append(Thread.currentThread().getName()).append(" stack:");
+            StringBuilder sb = new StringBuilder("DIAG draws-text ").append(name).append(extra == null ? "" : " text=[" + extra + "]").append(" thread=").append(Thread.currentThread().getName()).append(" stack:");
             StackTraceElement[] st = new Throwable().getStackTrace();
             for (int i = 1; i < st.length && i < 40; i++) sb.append(" < ").append(st[i].getClassName()).append('.').append(st[i].getMethodName());
             SfLog.i(sb.toString());
@@ -39,11 +39,12 @@ public final class SfDiag {
     }
 
     // ---- framework-call probes (F-004 recon): call sites of Canvas/GLUtils are rewritten to these wrappers ----
-    private static void fw(String kind) {
+    private static void fw(String kind) { fw(kind, null); }
+    private static void fw(String kind, String extra) {
         try {
             StackTraceElement[] st = new Throwable().getStackTrace();
             if (st.length < 3) return;
-            String key = "F:" + kind + ":" + st[2].getClassName() + "." + st[2].getMethodName();
+            String key = "F:" + kind + ":" + st[2].getClassName() + "." + st[2].getMethodName() + (extra == null ? "" : ":" + extra);
             synchronized (SEEN) {
                 Integer c = SEEN.get(key); int n = c == null ? 0 : c;
                 if (n >= 3 || SEEN.size() > 400) return;
@@ -57,7 +58,7 @@ public final class SfDiag {
     public static void drawPath(android.graphics.Canvas c, android.graphics.Path p, android.graphics.Paint pt) { fw("drawPath"); c.drawPath(p, pt); }
     public static void drawBitmapXY(android.graphics.Canvas c, android.graphics.Bitmap b, float x, float y, android.graphics.Paint pt) { fw("drawBitmapXY"); c.drawBitmap(b, x, y, pt); }
     public static void drawBitmapRR(android.graphics.Canvas c, android.graphics.Bitmap b, android.graphics.Rect a, android.graphics.Rect d, android.graphics.Paint pt) { fw("drawBitmapRR"); c.drawBitmap(b, a, d, pt); }
-    public static void drawText(android.graphics.Canvas c, String t, float x, float y, android.graphics.Paint pt) { fw("drawText"); c.drawText(t, x, y, pt); }
+    public static void drawText(android.graphics.Canvas c, String t, float x, float y, android.graphics.Paint pt) { fw("drawText", t == null ? null : (t.length() > 40 ? t.substring(0, 40) : t)); c.drawText(t, x, y, pt); }
     public static void texImage2D4(int a, int b, android.graphics.Bitmap bm, int d) { fw("texImage2D"); android.opengl.GLUtils.texImage2D(a, b, bm, d); }
     public static void texImage2D5(int a, int b, int c, android.graphics.Bitmap bm, int d) { fw("texImage2D5"); android.opengl.GLUtils.texImage2D(a, b, c, bm, d); }
 }
