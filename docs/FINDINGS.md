@@ -431,3 +431,7 @@ Append-only engineering notebook. Newest entries at the bottom. Never delete old
 ### 2026-11-30T08:40:00Z — Session 18: preview repaint FIXED, colour packing found
 - Run a3ad6b2: with the 1-ULP size nudge on the returned model, `F004 has? ... -> true` and `override drew spans=1` fire right after `span stored`; "World" is drawn as its own span (so invalidation + override path are proven for REAL selection routing, DEBUG_FORCE off).
 - Run f52930b log: `F004 colour raw=0xffffd60a old=0xffffffff` => KeyFlaw text colours are plain ARGB in the LOW 32 bits of the Long, NOT Compose packed (toArgb used the high half => 0 => black World). Fix: toArgb returns (int)c when high half is 0.
+
+### 2026-11-30T08:10:00Z — Session 18: F-004 colour on real selection VERIFIED in preview
+- Run d99e6e9: 17c_seek_back.png shows "Keyflaw TeHello" white, "World" yellow (2787 yellow px in the text band y600-820), still correct after playhead seeks. DEBUG_FORCE=false.
+- Open for done: per-range font/size/weight check, EXPORT path, project-file persistence (spans are text-keyed in SharedPreferences), span edit tests, remove DIAG_ON/debug logs, merge wip-dev -> main, rebase check, release.

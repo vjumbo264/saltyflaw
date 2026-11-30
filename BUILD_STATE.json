@@ -47,7 +47,7 @@
       "id": "F-004",
       "title": "Per-selection text styling in the text editor",
       "status": "in_progress",
-      "notes": "Selection tracker (survives editor close) + Fill routing verified on emulator main-30 (span stored). Renderer hook (KY6znr) is not on the preview path, so nothing is drawn yet. See FINDINGS 2026-11-28T00:50Z. SCOPE (Victor): full styling - font family, colour, size, weight - in editor, preview and export; only colour is stored so far, nothing renders yet."
+      "notes": "Session 18 (wip-dev d99e6e9, watch run flow f004): REAL selection -> span -> preview WORKS with DEBUG_FORCE off. Evidence: logs 'F004 sel 16-21', 'copy range=16-21 colorChanged=true', 'span stored', 'override drew spans=1'; screenshot 17c_seek_back shows 'Keyflaw TeHello' white and 'World' yellow (2787 yellow px in text band), persists after playhead seek. Fixes this session: (1) invalidation: copy patch returns new model with old look + 1-ULP size nudge so the cached preview repaints; (2) colour packing: KeyFlaw text colour is plain ARGB in the LOW 32 bits. STILL OPEN for done: font family, size, weight per range not yet emulator-verified; spans keyed by exact text in SharedPreferences (not saved in project file); EXPORT path not verified (must use same override); span model edit tests (shift/trim on insert/delete); old-project load test; DIAG_ON probes and debug logs to remove before release; wip-dev not yet merged to main."
     },
     {
       "id": "F-005",
@@ -67,7 +67,10 @@
     "F-002"
   ],
   "next_steps": [
-    "F-004: in td5dR1AD after gaPqQlT.vrK4gU (~line 1789) find where the FreRmB text layout is built and painted; hook it with spans; run tests/flows/f004 via watch loop (wip-dev); expect yellow World",
+    "F-004: extend f004 flow to apply font family / size / weight to the selected range and check screenshots",
+    "F-004: verify export renders spans (export a clip via UI, ffmpeg-sample the text band for yellow)",
+    "F-004: persist spans in the project file instead of text-keyed SharedPreferences; span shift/trim tests",
+    "F-004: remove DIAG_ON and debug logs, merge wip-dev to main, rebase.yml check, then release.yml",
     "Then F-006, F-008, F-007, F-001"
   ],
   "decisions": [
@@ -111,8 +114,8 @@
       "SIGNING_STORE_PASSWORD"
     ]
   },
-  "last_updated": "2026-11-30T07:14:40Z",
-  "last_session_note": "Session 17: F-004 glyph hook (AbCk1.jGzDquGpG) builds but never fires for plain text; viewport text is a Compose-style TextLayout inside Gknxw5QGN.td5dR1AD. Work on wip-dev (8296864). F-004 still in_progress.",
+  "last_updated": "2026-11-30T08:02:36Z",
+  "last_session_note": "Session 18: F-004 colour span works on real selection in preview (see notes). Work on wip-dev d99e6e9. F-004 still in_progress.",
   "backlog": [
     {
       "id": "B-LANG",
