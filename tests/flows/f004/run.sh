@@ -45,6 +45,9 @@ adb shell input tap 254 1551; sleep 3; shot 19_text_tab
 adb shell input tap 919 1945; sleep 3; shot 20_semibold
 adb shell input tap 350 1837; sleep 3; shot 21_font_picker
 adb shell input tap 230 2060; sleep 4; shot 22_serif
+# size on the same remembered range: tap the Size slider further right (twice), screenshot each
+adb shell input tap 760 2051; sleep 3; shot 23_size_up1
+adb shell input tap 900 2051; sleep 3; shot 24_size_up2
 # export: deselect the layer (tap empty timeline), then Export top-right
 adb shell input tap 700 1500; sleep 3; shot 35_deselect
 adb shell input tap 957 215; sleep 4; shot 36_export_dialog
