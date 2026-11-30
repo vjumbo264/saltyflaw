@@ -1,3 +1,5 @@
+> **READ FIRST: main is stale. The live work branch is `wip-dev`. Read `wip-dev:docs/FINDINGS.md` and `wip-dev:docs/METHOD.md` before doing anything (three sessions in a row wasted effort by working from main).**
+
 # SaltyFlaw Lab Notebook (FINDINGS.md)
 
 Append-only engineering notebook. Newest entries at the bottom. Never delete old entries; add corrections as new entries.
@@ -411,3 +413,5 @@ Append-only engineering notebook. Newest entries at the bottom. Never delete old
 - Caveat: SfDiag.hit logs are capped per site, so absence of later hits after typing proves nothing; the F004 render-call log is NOT capped before first 2 calls, so its absence is solid.
 - NEXT (cheapest): (1) look at what td5dR1AD does with the XM7uUJdx style after line ~1789: find where the FreRmB layout is created (grep calls between relative lines 1789-3195 that take XM7uUJdx or the String) and where the layout is painted; (2) hook the SpanStyle/AnnotatedString build there (Compose text takes an AnnotatedString: wrap the string with spans like patch_paragraph_wrap but at the Compose measurer entry), keyed by layer identity; (3) run f004, expect yellow World. Also tint: AFqQh.fzZ6OQ2f hook runs only for UI labels, so the viewport path must use a different measurer.
 - Tooling lessons: GH_PAT env var does NOT persist across bash tool calls: export it in every call that pushes, and verify with `git ls-remote`. smali: iget/invoke non-range need regs <= v15; copy p-registers with move-object/from16 first. Results live in PRIVATE ref repo branch wip-results (watch/latest/report.md, flow/*.png, sf_log.txt), not in the public repo. Watch loop picks up wip-dev pushes within ~20 s once the job is running.
+
+### 2026-11-30T17:30:00Z — Session 21 (chat sandbox): repeated the stale-main mistake once more (re-derived the AnnotatedString hook, dropped, nothing from it committed). Added this banner and a BUILD_STATE note on main. Verified: private ref repo asset keyflaw-1.6.0 (sha256 d02d8f68...b275) downloads and decodes with apktool 2.10.0 in the chat sandbox.
