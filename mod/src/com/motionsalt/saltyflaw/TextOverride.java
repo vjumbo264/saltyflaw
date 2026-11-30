@@ -104,15 +104,23 @@ public final class TextOverride {
             tp.setColor(color);
             if (basePx > 0) tp.setLetterSpacing(letterSpacing / basePx);
             String al = String.valueOf(alignObj);
-            Layout.Alignment ln = al.contains("RIGHT") || al.contains("END") ? Layout.Alignment.ALIGN_OPPOSITE
-                    : (al.contains("LEFT") || al.contains("START") ? Layout.Alignment.ALIGN_NORMAL : Layout.Alignment.ALIGN_CENTER);
-            StaticLayout lay = StaticLayout.Builder.obtain(sb, 0, sb.length(), tp, Math.max(1, (int) w))
-                    .setAlignment(ln).setIncludePad(false).build();
+            // The original lays text on its natural line(s) and scales the result to fit the layer box, so lay out
+            // with a very wide width (only explicit newlines break) and scale down when wider than the box.
+            StaticLayout lay = StaticLayout.Builder.obtain(sb, 0, sb.length(), tp, 20000)
+                    .setAlignment(Layout.Alignment.ALIGN_NORMAL).setIncludePad(false).build();
+            float nat = 0;
+            for (int i = 0; i < lay.getLineCount(); i++) nat = Math.max(nat, lay.getLineWidth(i));
+            float k = (nat > w && nat > 0) ? w / nat : 1f;
+            float lh = lay.getHeight() * k;
+            if (lh > h && lh > 0) k = k * (h / lh);
+            float cw = nat * k, ch = lay.getHeight() * k;
+            float ox = al.contains("RIGHT") || al.contains("END") ? (w - cw) : (al.contains("LEFT") || al.contains("START") ? 0f : (w - cw) / 2f);
             canvas.save();
-            canvas.translate(0, (h - lay.getHeight()) / 2f);
+            canvas.translate(ox, (h - ch) / 2f);
+            canvas.scale(k, k);
             lay.draw(canvas);
             canvas.restore();
-            if (logged < 4) { logged++; SfLog.i("F004 override drew len=" + text.length() + " spans=" + list.size() + " w=" + w + " h=" + h + " px=" + basePx); }
+            if (logged < 12) { logged++; SfLog.i("F004 override drew len=" + text.length() + " spans=" + list.size() + " w=" + w + " h=" + h + " px=" + basePx + " nat=" + nat + " k=" + k); }
             return true;
         } catch (Throwable t) {
             SfLog.i("F004 override failed " + t);
