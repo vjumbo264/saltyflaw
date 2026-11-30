@@ -461,3 +461,8 @@ Append-only engineering notebook. Newest entries at the bottom. Never delete old
 
 ### 2026-11-30T14:30:00Z — **KEY DECISION (Victor): REPLACE, DON'T PATCH. See docs/METHOD.md. THIS IS THE STANDARD METHOD FROM NOW ON.**
 - Instead of patching deep inside obfuscated original code, replace the subsystem's logic behind narrow hooks with our own code in mod/src/, one subsystem at a time, text first. Reference/original material stays in the private repo. Old-project compatibility is mandatory.
+
+### 2026-11-30T16:05:00Z — Session 20: F-004 clipping FIXED (f0de18f, watch flow f004, build 37s, flow 311s)
+- TextOverride.draw now shrinks the whole styled text uniformly if enlarged spans exceed the layer canvas (w,h). 24_size_up2.png (size 197): "World" complete, yellow serif semibold, no clipping; rest of text drawn small. Yellow width stays ~230px because the canvas is the old box: relative size per range works, ABSOLUTE growth is capped by the layer box.
+- To get true absolute growth the layer canvas itself must be sized from the styled text (replace-don't-patch step: own the text layer bounds, same hook region as F-006 wrap box). Not done yet.
+- Still open for F-004 done: canvas growth, project-file persistence, span unit tests run, remove DIAG_ON/DEBUG_FORCE/debug logs, merge wip-dev->main, rebase check, release. Export check waived by Victor.
