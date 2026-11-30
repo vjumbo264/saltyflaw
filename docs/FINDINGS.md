@@ -475,3 +475,6 @@ Append-only engineering notebook. Newest entries at the bottom. Never delete old
 
 ### 2026-11-30T18:10:00Z — Session 22: watch verification of cleanup (run 46477044147, commit 38ef3eb)
 - build ok 57s, flow f004 done (commit-to-screenshot 352s), 0 fatal exceptions. Cleanup (no DEBUG_FORCE, no DIAG_ON) did not break text spans. Next: own the text canvas size (absolute growth for enlarged spans), then persistence in the project file.
+
+### 2026-11-30T17:30:00Z — Session 21 (chat sandbox): repeated the stale-main mistake once more (re-derived the AnnotatedString hook, dropped, nothing from it committed). Added this banner and a BUILD_STATE note on main. Verified: private ref repo asset keyflaw-1.6.0 (sha256 d02d8f68...b275) downloads and decodes with apktool 2.10.0 in the chat sandbox.
+
