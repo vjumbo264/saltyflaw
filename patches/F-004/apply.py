@@ -570,9 +570,9 @@ def patch_glyph_draw(work: Path) -> str:
         raise AnchorError("F004_GLYPH_ALREADY_PATCHED", f"{f.name} glyph draw already patched")
     mi = re.search(r"^    (?!\.)[a-z][^\n]*\n", body, re.M)
     pos = m.start(3) + mi.start()
-    lines = ["    move-object/from16 v0, p6\n", "    move/from16 v1, p1\n"]
+    lines = ["    move-object/from16 v0, p6\n", "    move/from16 v1, p1\n", "    move-object/from16 v3, p4\n"]
     for name in fields:
-        lines.append(f"    iget-object v2, p4, L{holder};->{name}:Landroid/graphics/Paint;\n")
+        lines.append(f"    iget-object v2, v3, L{holder};->{name}:Landroid/graphics/Paint;\n")
         lines.append(f"    invoke-static {{v0, v1, v2}}, {PKG}/TextSpanHook;->apply(Ljava/lang/CharSequence;ILandroid/graphics/Paint;)V\n")
     f.write_text(t[:pos] + "".join(lines) + t[pos:], encoding="utf-8")
     return f"{f.name}.{m.group(1)} (glyph draw; holder {holder}: {','.join(fields)})"
