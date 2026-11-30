@@ -527,7 +527,20 @@ def patch_text_model_copy(work: Path) -> str:
     end = ("\n" + loads((1, 2, 3, 5, 6), "v0") +
            f"    invoke-static/range {{v1 .. v6}}, {PKG}/StyleCopyHook;->end(Ljava/lang/String;FJLjava/lang/Object;Ljava/lang/String;)Z\n"
            "    move-result v1\n    if-eqz v1, :sf_keep_new\n"
-           f"    return-object v{old_reg}\n    :sf_keep_new\n")
+           # span stored: keep the OLD look but hand back a model that is not equal to the old one (size flipped by 1 ULP),
+           # otherwise the state flow drops the update and the cached preview bitmap is never redrawn
+           f"    move-object/from16 v4, v{old_reg}\n"
+           f"    iget v1, v4, L{cls};->{fields[0x2][1]}:F\n"
+           f"    invoke-static {{v1}}, {PKG}/StyleCopyHook;->nudge(F)F\n"
+           "    move-result v1\n"
+           f"    iput v1, v0, L{cls};->{fields[0x2][1]}:F\n"
+           f"    iget-wide v2, v4, L{cls};->{fields[0x4][1]}:J\n"
+           f"    iput-wide v2, v0, L{cls};->{fields[0x4][1]}:J\n"
+           f"    iget-object v2, v4, L{cls};->{fields[0x20][1]}:{wtype}\n"
+           f"    iput-object v2, v0, L{cls};->{fields[0x20][1]}:{wtype}\n"
+           f"    iget-object v2, v4, L{cls};->{fields[0x200][1]}:Ljava/lang/String;\n"
+           f"    iput-object v2, v0, L{cls};->{fields[0x200][1]}:Ljava/lang/String;\n"
+           "    :sf_keep_new\n")
     nb = body[:rets[0].start()] + end + body[rets[0].start():]
     newm = mm.group(1) + f"    .locals {nloc + 1}\n\n" + start + nb + mm.group(5)
     f.write_text(t[:mm.start()] + newm + t[mm.end():], encoding="utf-8")

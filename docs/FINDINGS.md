@@ -423,3 +423,7 @@ Append-only engineering notebook. Newest entries at the bottom. Never delete old
 
 ### 2026-11-30T08:00:00Z — Session 18: real-selection routing VERIFIED, preview not repainted
 - Run efd164f (DEBUG_FORCE=false): log shows `F004 sel 16-21 len=21` then `F004 copy range=16-21 colorChanged=true` and `F004 span stored spans=1` (selection tracker + StyleCopyHook work end-to-end). BUT 16/17/18 screenshots show white text and there is NO `F004 override drew` log line: nothing repaints the layer after the span is stored, because the patched copy returns the OLD model (no change => no invalidation / cached bitmap). Hypothesis to test: seek the playhead (flow steps 17b/17c) and see if yellow appears. If yes: need an invalidation trigger after SpanStore.put (e.g. let the copy return a changed model, or poke the preview renderer).
+
+### 2026-11-30T08:20:00Z — Session 18: root cause of "white text" = no invalidation
+- Run de4f8c5: after `span stored`, `TextOverride.has` is never called again, even after playhead seeks: the layer bitmap is cached and the patched copy returned the OLD model object (equal => state flow conflates, no redraw).
+- Intent: copy patch now keeps the old look but returns the NEW model object with old size/colour/weight/font written back and size flipped by 1 ULP (StyleCopyHook.nudge; flipping again restores exactly, no drift). Expect `F004 has?` + `override drew` and yellow World. Risk: iput on final fields (same class, should verify), 1-ULP size may show as 20.000002 in saved JSON (cosmetic; log if so).

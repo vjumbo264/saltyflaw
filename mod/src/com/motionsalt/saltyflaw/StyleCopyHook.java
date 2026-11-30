@@ -14,6 +14,11 @@ public final class StyleCopyHook {
 
     private StyleCopyHook() {}
 
+    /** Flip the lowest mantissa bit (1 ULP): visually identical, never equal to the input, and flipping twice restores it. */
+    public static float nudge(float v) {
+        return Float.intBitsToFloat(Float.floatToRawIntBits(v) ^ 1);
+    }
+
     public static void begin(String text, float size, long color, Object weight, String font) {
         OLD.set(new Object[] {text, size, color, weight, font});
     }
