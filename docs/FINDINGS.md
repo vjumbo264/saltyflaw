@@ -439,3 +439,5 @@ Append-only engineering notebook. Newest entries at the bottom. Never delete old
 ### 2026-11-30T09:10:00Z — Session 18: F-004 weight + font on real selection VERIFIED (preview)
 - Run c0f9211 flow f004: after yellow, Text tab SemiBold (919,1945) then Font picker (350,1837) -> Serif (230,2060): screenshot 22_serif.png shows "Keyflaw TeHello" unchanged (Roboto regular white) and "World" yellow + semibold + serif. Size per range not yet checked (slider). Watch job exits after ~1h45 idle/timeout: redispatch with POST /actions/workflows/watch.yml/dispatches {"ref":"main","inputs":{"branch":"wip-dev"}}.
 - Intent: probe export UI (overflow menu, top bar) with screenshots to build an export flow; then pull exported mp4 and sample frames with ffmpeg.
+
+### 2026-11-30T09:40:00Z — Session 18: back arrow = project list; its thumbnail (preview-thumbnails path) already shows yellow semibold serif World => spans also render in thumbnails. Editor top bar has NO export button with a layer selected (⋮ = layer menu, 2nd icon = parent link). Probing project-list ⋮ menu for export.
