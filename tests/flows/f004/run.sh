@@ -50,6 +50,7 @@ adb shell input tap 1010 225; sleep 3; shot 30_overflow
 adb shell input keyevent KEYCODE_BACK; sleep 2
 adb shell input keyevent KEYCODE_BACK; sleep 2
 adb shell input tap 66 1577; sleep 3; shot 32_nolayer
+adb shell input tap 86 222; sleep 4; shot 33_back_arrow
 adb shell input tap 1000 1050; sleep 2; shot 18_other
 adb logcat -d | grep -i "SaltyFlaw" | tail -20 > "$O/sf_log.txt"
 adb logcat -d > "$O/logcat.txt"
