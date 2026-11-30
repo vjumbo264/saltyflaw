@@ -16,7 +16,7 @@ public final class SfDiag {
                 if (n >= 12) return;
                 SEEN.put(name, n + 1);
             }
-            StringBuilder sb = new StringBuilder("DIAG draws-text ").append(name).append(extra == null ? "" : " text=[" + extra + "]").append(" thread=").append(Thread.currentThread().getName()).append(" stack:");
+            StringBuilder sb = new StringBuilder("DIAG draws-text ").append(name).append(" thread=").append(Thread.currentThread().getName()).append(" stack:");
             StackTraceElement[] st = new Throwable().getStackTrace();
             for (int i = 1; i < st.length && i < 40; i++) sb.append(" < ").append(st[i].getClassName()).append('.').append(st[i].getMethodName());
             SfLog.i(sb.toString());
@@ -50,7 +50,7 @@ public final class SfDiag {
                 if (n >= 3 || SEEN.size() > 400) return;
                 SEEN.put(key, n + 1);
             }
-            StringBuilder sb = new StringBuilder("DIAG fw ").append(kind).append(" thread=").append(Thread.currentThread().getName()).append(" stack:");
+            StringBuilder sb = new StringBuilder("DIAG fw ").append(kind).append(extra == null ? "" : " text=[" + extra + "]").append(" thread=").append(Thread.currentThread().getName()).append(" stack:");
             for (int i = 2; i < st.length && i < 12; i++) sb.append(" < ").append(st[i].getClassName()).append('.').append(st[i].getMethodName());
             SfLog.i(sb.toString());
         } catch (Throwable t) { /* ignore */ }
