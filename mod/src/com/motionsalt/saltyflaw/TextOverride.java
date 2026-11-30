@@ -114,9 +114,18 @@ public final class TextOverride {
                     .setAlignment(Layout.Alignment.ALIGN_NORMAL).setIncludePad(false).build();
             float nat = 0;
             for (int i = 0; i < lay.getLineCount(); i++) nat = Math.max(nat, lay.getLineWidth(i));
-            float k = (nat > w && nat > 0) ? w / nat : 1f;
-            float lh = lay.getHeight() * k;
-            if (lh > h && lh > 0) k = k * (h / lh);
+            // Fit scale comes from the SAME text with per-range sizes removed, so growing one range makes only that
+            // range bigger (the rest keeps the size the original would give it) instead of shrinking everything to
+            // fit the old box. The box itself is not grown (known limitation, logged in FINDINGS).
+            SpannableStringBuilder sb0 = new SpannableStringBuilder(sb);
+            for (AbsoluteSizeSpan x : sb0.getSpans(0, sb0.length(), AbsoluteSizeSpan.class)) sb0.removeSpan(x);
+            StaticLayout lay0 = StaticLayout.Builder.obtain(sb0, 0, sb0.length(), tp, 20000)
+                    .setAlignment(Layout.Alignment.ALIGN_NORMAL).setIncludePad(false).build();
+            float nat0 = 0;
+            for (int i = 0; i < lay0.getLineCount(); i++) nat0 = Math.max(nat0, lay0.getLineWidth(i));
+            float k = (nat0 > w && nat0 > 0) ? w / nat0 : 1f;
+            float lh0 = lay0.getHeight() * k;
+            if (lh0 > h && lh0 > 0) k = k * (h / lh0);
             float cw = nat * k, ch = lay.getHeight() * k;
             float ox = al.contains("RIGHT") || al.contains("END") ? (w - cw) : (al.contains("LEFT") || al.contains("START") ? 0f : (w - cw) / 2f);
             canvas.save();
