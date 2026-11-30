@@ -435,3 +435,7 @@ Append-only engineering notebook. Newest entries at the bottom. Never delete old
 ### 2026-11-30T08:10:00Z — Session 18: F-004 colour on real selection VERIFIED in preview
 - Run d99e6e9: 17c_seek_back.png shows "Keyflaw TeHello" white, "World" yellow (2787 yellow px in the text band y600-820), still correct after playhead seeks. DEBUG_FORCE=false.
 - Open for done: per-range font/size/weight check, EXPORT path, project-file persistence (spans are text-keyed in SharedPreferences), span edit tests, remove DIAG_ON/debug logs, merge wip-dev -> main, rebase check, release.
+
+### 2026-11-30T09:10:00Z — Session 18: F-004 weight + font on real selection VERIFIED (preview)
+- Run c0f9211 flow f004: after yellow, Text tab SemiBold (919,1945) then Font picker (350,1837) -> Serif (230,2060): screenshot 22_serif.png shows "Keyflaw TeHello" unchanged (Roboto regular white) and "World" yellow + semibold + serif. Size per range not yet checked (slider). Watch job exits after ~1h45 idle/timeout: redispatch with POST /actions/workflows/watch.yml/dispatches {"ref":"main","inputs":{"branch":"wip-dev"}}.
+- Intent: probe export UI (overflow menu, top bar) with screenshots to build an export flow; then pull exported mp4 and sample frames with ffmpeg.
