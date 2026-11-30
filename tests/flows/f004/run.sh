@@ -40,6 +40,10 @@ adb shell input tap 970 1551; sleep 2; adb shell input tap 489 1551; sleep 3; sh
 # force a repaint: seek the playhead on the ruler, then back (is the preview just cached?)
 adb shell input tap 900 1260; sleep 3; shot 17b_seek
 adb shell input tap 560 1260; sleep 3; shot 17c_seek_back
+# weight + font on the same remembered range
+adb shell input tap 254 1551; sleep 3; shot 19_text_tab
+adb shell input tap 919 1945; sleep 3; shot 20_semibold
+adb shell input tap 350 1837; sleep 3; shot 21_font_picker
 adb shell input tap 1000 1050; sleep 2; shot 18_other
 adb logcat -d | grep -i "SaltyFlaw" | tail -20 > "$O/sf_log.txt"
 adb logcat -d > "$O/logcat.txt"
