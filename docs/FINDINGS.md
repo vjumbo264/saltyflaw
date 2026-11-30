@@ -450,3 +450,4 @@ Append-only engineering notebook. Newest entries at the bottom. Never delete old
 ### 2026-11-30T13:05:00Z — Session 20 (chat sandbox): F-004 per-range SIZE check. Victor: skip export re-confirmation, check that size increases.
 - I again started a duplicate AnnotatedString/SpanBuild patch before reading wip-dev; dropped it (not committed). Always read wip-dev FINDINGS first.
 - Intent: flow f004 now taps the Size slider after 22_serif (steps 23_size_up1, 24_size_up2). Expect World glyphs taller than "Keyflaw TeHello" and the layout widening. Measure yellow-pixel band height vs white from the screenshots.
+- 2026-11-30T13:20Z run 15623662: emulator overloaded (Pixel Launcher ANR dialog over the app), taps missed, app never reached the editor; not an app failure. Re-running with a HOME+relaunch before the first tap.

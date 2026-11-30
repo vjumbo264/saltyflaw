@@ -9,7 +9,8 @@ sleep 25
 adb exec-out screencap -p > "$O/01_cold_start.png"
 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml "$O/01_ui.xml" >/dev/null 2>&1
 shot(){ adb exec-out screencap -p > "$O/$1.png"; adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml "$O/$1.xml" >/dev/null 2>&1; }
-adb shell input tap 540 2065; sleep 4; shot 02_new_project_dialog
+adb shell input keyevent KEYCODE_HOME; sleep 2; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 8
+adb shell input tap 540 2065; sleep 6; shot 02_new_project_dialog
 adb shell input tap 668 2021; sleep 10; shot 03_editor
 # helper: tap the first UI node whose text/content-desc matches a regex (uiautomator dump -> bounds centre)
 tap_text(){
