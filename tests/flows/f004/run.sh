@@ -45,14 +45,9 @@ adb shell input tap 254 1551; sleep 3; shot 19_text_tab
 adb shell input tap 919 1945; sleep 3; shot 20_semibold
 adb shell input tap 350 1837; sleep 3; shot 21_font_picker
 adb shell input tap 230 2060; sleep 4; shot 22_serif
-# export probe: overflow menu top-right
-adb shell input tap 1010 225; sleep 3; shot 30_overflow
-adb shell input keyevent KEYCODE_BACK; sleep 2
-adb shell input keyevent KEYCODE_BACK; sleep 2
-adb shell input tap 66 1577; sleep 3; shot 32_nolayer
-adb shell input tap 86 222; sleep 4; shot 33_back_arrow
-adb shell input tap 108 606; sleep 3; shot 34_proj_menu
-adb shell input tap 1000 1050; sleep 2; shot 18_other
+# export: deselect the layer (tap empty timeline), then Export top-right
+adb shell input tap 700 1500; sleep 3; shot 35_deselect
+adb shell input tap 957 215; sleep 4; shot 36_export_dialog
 adb logcat -d | grep -i "SaltyFlaw" | tail -20 > "$O/sf_log.txt"
 adb logcat -d > "$O/logcat.txt"
 grep -E "FATAL EXCEPTION|AndroidRuntime|SaltyFlaw" "$O/logcat.txt" | head -80 > "$O/crash_lines.txt"
