@@ -26,6 +26,7 @@ import java.util.Map;
  */
 public final class TextOverride {
     private static int logged = 0;
+    private static int hasLogged = 0;
     private static final Map<String, Typeface> FONTS = new HashMap<String, Typeface>();
 
     private TextOverride() {}
@@ -46,7 +47,9 @@ public final class TextOverride {
         try {
             if (text == null) return false;
             TextSpans s = spansFor(text);
-            return s != null && !s.isEmpty();
+            boolean r = s != null && !s.isEmpty();
+            if (!SpanStore.isEmpty() && hasLogged < 10) { hasLogged++; SfLog.i("F004 has? [" + text.replace('\n','~') + "]" + text.length() + " -> " + r + " keys=" + SpanStore.keys()); }
+            return r;
         } catch (Throwable t) { return false; }
     }
 

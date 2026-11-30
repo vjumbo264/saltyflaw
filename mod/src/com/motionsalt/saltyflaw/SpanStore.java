@@ -16,6 +16,12 @@ public final class SpanStore {
 
     private SpanStore() {}
 
+    public static synchronized String keys() {
+        StringBuilder b = new StringBuilder();
+        for (String k : MAP.keySet()) b.append('[').append(k.replace('\n','~')).append("]").append(k.length()).append(' ');
+        return b.toString();
+    }
+
     /** Fast check used on every glyph of every frame. */
     public static boolean isEmpty() { return !any; }
 
