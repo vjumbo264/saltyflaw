@@ -73,6 +73,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           INPUT_URL: ${{ inputs.apk_url }}
+          REF_TOKEN: ${{ secrets.REFERENCE_REPO_TOKEN }}
           LABEL: ${{ inputs.new_version_label }}
         run: |
           mkdir -p /tmp/ref
@@ -81,6 +82,10 @@ jobs:
             TAG=$(echo "$INPUT_URL" | sed -E 's#.*/releases/download/([^/]+)/.*#\1#')
             ASSET=$(basename "$INPUT_URL")
             gh release download "$TAG" --repo "${GITHUB_REPOSITORY}" --pattern "$ASSET" --output "$OUT"
+          elif echo "$INPUT_URL" | grep -qE "github\.com/vjumbo264/saltyflaw-reference/releases/download/"; then
+            TAG=$(echo "$INPUT_URL" | sed -E 's#.*/releases/download/([^/]+)/.*#\1#')
+            ASSET=$(basename "$INPUT_URL")
+            GH_TOKEN="${REF_TOKEN}" gh release download "$TAG" --repo vjumbo264/saltyflaw-reference --pattern "$ASSET" --output "$OUT"
           else
             curl -fsSL -A "Mozilla/5.0" "$INPUT_URL" -o "$OUT"
           fi
