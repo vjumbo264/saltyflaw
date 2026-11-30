@@ -50,8 +50,8 @@ adb shell input tap 700 1500; sleep 3; shot 35_deselect
 adb shell input tap 957 215; sleep 4; shot 36_export_dialog
 adb shell input tap 216 678; sleep 1
 adb shell input tap 783 2064; sleep 15; shot 37_exporting
-for i in 1 2 3 4 5 6 7 8; do sleep 10; adb shell find /sdcard /storage/emulated/0 -name '*.mp4' -mmin -20 2>/dev/null > "$O/exported.txt"; [ -s "$O/exported.txt" ] && break; done
-shot 38_export_after
+sleep 15; adb shell input tap 783 2064; sleep 10; shot 
+for i in 1 2 3 4 5 6; do adb shell find /sdcard -name '*.mp4' -mmin -20 2>/dev/null | grep -v rec.mp4 > "$O/exported.txt"; [ -s "$O/exported.txt" ] && break; sleep 5; done
 F=$(head -1 "$O/exported.txt" | tr -d '\r'); [ -n "$F" ] && adb pull "$F" "$O/export.mp4" > "$O/pull.txt" 2>&1
 adb logcat -d | grep -i "SaltyFlaw" | tail -20 > "$O/sf_log.txt"
 adb logcat -d > "$O/logcat.txt"
