@@ -88,6 +88,7 @@ public final class TextOverride {
             if (basePx <= 0) return false;
             Typeface baseTf = withWeight(font(resolverCls, resolverMethod, fontName), weight, italic);
 
+            if (logged < 12) SfLog.i("F004 base colour=0x" + Integer.toHexString(color) + " spans=" + spans.toJson());
             SpannableStringBuilder sb = new SpannableStringBuilder(text);
             List<TextSpans.Span> list = spans.clampTo(text.length()).list();
             for (TextSpans.Span sp : list) {
