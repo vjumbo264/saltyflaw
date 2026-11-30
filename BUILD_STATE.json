@@ -67,7 +67,7 @@
     "F-002"
   ],
   "next_steps": [
-    "F-004: verify DIAG probe wiring, then trace glTexImage2D/GLUtils.texImage2D callers after typing text to find the viewport text renderer",
+    "F-004: in td5dR1AD after gaPqQlT.vrK4gU (~line 1789) find where the FreRmB text layout is built and painted; hook it with spans; run tests/flows/f004 via watch loop (wip-dev); expect yellow World",
     "Then F-006, F-008, F-007, F-001"
   ],
   "decisions": [
@@ -111,8 +111,8 @@
       "SIGNING_STORE_PASSWORD"
     ]
   },
-  "last_updated": "2026-11-29T09:35:45Z",
-  "last_session_note": "Session 16: F-000B done (watch loop works, 208 s). Working F-004 viewport text renderer hunt using watch loop on wip-dev.",
+  "last_updated": "2026-11-30T07:14:40Z",
+  "last_session_note": "Session 17: F-004 glyph hook (AbCk1.jGzDquGpG) builds but never fires for plain text; viewport text is a Compose-style TextLayout inside Gknxw5QGN.td5dR1AD. Work on wip-dev (8296864). F-004 still in_progress.",
   "backlog": [
     {
       "id": "B-LANG",
