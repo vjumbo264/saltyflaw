@@ -534,6 +534,50 @@ def patch_text_model_copy(work: Path) -> str:
     return f"{cls} copy, fields {[v[1] for v in fields.values()]}"
 
 
+def patch_glyph_draw(work: Path) -> str:
+    """Fifth path (the real one): the per-glyph draw method of the raster text renderer. Signature shape
+    static (DrawScope, int idx, float, float, PaintHolder, Layout, String text, float, int, GlyphStyle, int)V; it
+    measures with Paint.measureText and uses String.charAt(idx). Before the first instruction we recolour every
+    Paint field of PaintHolder for the glyph at idx via TextSpanHook.apply (FILL paints only; base colour restored
+    by the hook's SEEN bookkeeping on the next glyph)."""
+    sig = re.compile(r"^\.method [^\n]*static [^\n]*?(\w+)\(L[\w/$]+;IFFL([\w/$]+);L[\w/$]+;Ljava/lang/String;FIL[\w/$]+;I\)V\n(.*?)^\.end method", re.M | re.S)
+    cands = []
+    for f in smali_files(work):
+        s = read(f)
+        if "Ljava/lang/String;FIL" not in s:
+            continue
+        for m in sig.finditer(s):
+            b = m.group(3)
+            if "Landroid/graphics/Paint;->measureText(Ljava/lang/String;)F" in b and "Ljava/lang/String;->charAt(I)C" in b and "BlurMaskFilter" in b:
+                cands.append((f, m))
+    if len(cands) != 1:
+        raise AnchorError("F004_GLYPH_DRAW_METHOD", f"expected exactly one per-glyph text draw method (DrawScope,I,F,F,Holder,Layout,String,F,I,Style,I)V, found {len(cands)}")
+    f, m = cands[0]
+    holder = m.group(2)
+    hf = None
+    for g in smali_files(work):
+        if g.stem == holder:
+            hf = g
+            break
+    if hf is None:
+        raise AnchorError("F004_GLYPH_PAINT_HOLDER", f"paint holder class {holder} not found")
+    fields = re.findall(r"^\.field [^\n]*?(\w+):Landroid/graphics/Paint;", read(hf), re.M)
+    if not fields:
+        raise AnchorError("F004_GLYPH_PAINT_HOLDER", f"{holder} has no Paint fields")
+    t = read(f)
+    body = m.group(3)
+    if "TextSpanHook" in body:
+        raise AnchorError("F004_GLYPH_ALREADY_PATCHED", f"{f.name} glyph draw already patched")
+    mi = re.search(r"^    (?!\.)[a-z][^\n]*\n", body, re.M)
+    pos = m.start(3) + mi.start()
+    lines = ["    move-object/from16 v0, p6\n", "    move/from16 v1, p1\n"]
+    for name in fields:
+        lines.append(f"    iget-object v2, p4, L{holder};->{name}:Landroid/graphics/Paint;\n")
+        lines.append(f"    invoke-static {{v0, v1, v2}}, {PKG}/TextSpanHook;->apply(Ljava/lang/CharSequence;ILandroid/graphics/Paint;)V\n")
+    f.write_text(t[:pos] + "".join(lines) + t[pos:], encoding="utf-8")
+    return f"{f.name}.{m.group(1)} (glyph draw; holder {holder}: {','.join(fields)})"
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--work-dir", required=True, type=Path)
@@ -545,10 +589,11 @@ def main() -> None:
     r2 = patch_renderer_run(a.work_dir)
     r3 = patch_layout_wrap(a.work_dir)
     r4 = patch_paragraph_wrap(a.work_dir)
+    r5 = patch_glyph_draw(a.work_dir)
     dg = diag_wrap_drawtext(a.work_dir, a.repo_root) + ' ' + diag_probe(a.work_dir, a.repo_root) + ' ' + diag_framework(a.work_dir, a.repo_root) + ' ' + diag_dukqpd(a.work_dir, a.repo_root)
     t = patch_textfieldvalue(a.work_dir)
     c = patch_text_model_copy(a.work_dir)
-    print(json.dumps({"status": "applied_cleanly", "notes": f"renderer@{r} run@{r2} layout@{r3} para@{r4} {dg} tfv@{t} copy@{c}"}))
+    print(json.dumps({"status": "applied_cleanly", "notes": f"renderer@{r} run@{r2} layout@{r3} para@{r4} glyph@{r5} {dg} tfv@{t} copy@{c}"}))
 
 
 if __name__ == "__main__":
