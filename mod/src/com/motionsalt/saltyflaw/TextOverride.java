@@ -31,16 +31,8 @@ public final class TextOverride {
 
     private TextOverride() {}
 
-    /** TEMPORARY test switch (REMOVE before release): highlight the last 5 chars of any text (yellow, weight 900, size x1.5). */
-    private static final boolean DEBUG_FORCE = false;
-
     private static TextSpans spansFor(String text) {
-        TextSpans s = SpanStore.isEmpty() ? null : SpanStore.get(text);
-        if ((s == null || s.isEmpty()) && DEBUG_FORCE && text != null && text.length() >= 5) {
-            int a = text.length() - 5, b = text.length();
-            return TextSpans.EMPTY.apply(a, b, new TextSpans.Span(a, b, null, Integer.valueOf(0xFFFFEB3B), null, Integer.valueOf(900)));
-        }
-        return s;
+        return SpanStore.isEmpty() ? null : SpanStore.get(text);
     }
 
     public static boolean has(String text) {

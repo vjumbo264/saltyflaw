@@ -27,7 +27,7 @@ public final class TextSpanHook {
         try {
             if (text == null || SpanStore.isEmpty()) return text;
             TextSpans sp = SpanStore.get(text.toString());
-            if (probeLogged < 12) { probeLogged++; SfLog.i("F004 wrap probe len=" + text.length() + " cls=" + text.getClass().getSimpleName() + " match=" + (sp != null && !sp.isEmpty()) + " text=" + text.toString().replace('\n', ' ')); }
+            if (probeLogged < 12) { probeLogged++; SfLog.i("F004 wrap probe len=" + text.length() + " cls=" + text.getClass().getSimpleName() + " match=" + (sp != null && !sp.isEmpty())); }
             if (sp == null || sp.isEmpty()) return text;
             SpannableString out = new SpannableString(text);
             int len = out.length();

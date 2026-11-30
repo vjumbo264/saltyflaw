@@ -466,3 +466,9 @@ Append-only engineering notebook. Newest entries at the bottom. Never delete old
 - TextOverride.draw now shrinks the whole styled text uniformly if enlarged spans exceed the layer canvas (w,h). 24_size_up2.png (size 197): "World" complete, yellow serif semibold, no clipping; rest of text drawn small. Yellow width stays ~230px because the canvas is the old box: relative size per range works, ABSOLUTE growth is capped by the layer box.
 - To get true absolute growth the layer canvas itself must be sized from the styled text (replace-don't-patch step: own the text layer bounds, same hook region as F-006 wrap box). Not done yet.
 - Still open for F-004 done: canvas growth, project-file persistence, span unit tests run, remove DIAG_ON/DEBUG_FORCE/debug logs, merge wip-dev->main, rebase check, release. Export check waived by Victor.
+
+### 2026-11-30T18:00:00Z — Session 22 (chat sandbox): F-004 cleanup + span tests verified locally
+- Read wip-dev first (as the banner demands). No duplicate hooks written.
+- Chat sandbox has only a JRE, but `java -m jdk.compiler/com.sun.tools.javac.Main` works (no `--release 11`; no android.jar, so only pure-logic classes compile). Compiled TextSpans + TextSelection + their tests and ran TextSpansTests.run() and TextSelectionTests.run(): PASS (covers create, split, merge, edit-before/inside/after, delete-range, serialization round trip, old/bad data load).
+- Removed DEBUG_FORCE from TextOverride, deleted patches/F-004/DIAG_ON (recon patches now off), dropped layer-text from the 'wrap probe' log line.
+- Still open for F-004 done: canvas growth, project-file persistence (spans still keyed by text in SharedPreferences), merge wip-dev->main, rebase check, release.

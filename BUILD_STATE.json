@@ -114,8 +114,8 @@
       "SIGNING_STORE_PASSWORD"
     ]
   },
-  "last_updated": "2026-11-30T11:55:54Z",
-  "last_session_note": "Session 19: found wip-dev is the real work branch (own TextOverride renderer works: colour/weight/font in preview AND export preview, run f584f30). Dropped duplicate AnnotatedString hook. F-004 remaining: size check, pulled export file, persistence, cleanup, merge to main, rebase, release.",
+  "last_updated": "2026-11-30T17:45:19Z",
+  "last_session_note": "Session 22: on wip-dev removed DEBUG_FORCE and DIAG_ON, span unit tests pass locally. Open for F-004: canvas growth, project-file persistence, merge wip-dev->main, rebase check, release.",
   "backlog": [
     {
       "id": "B-LANG",
