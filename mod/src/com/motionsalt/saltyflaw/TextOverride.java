@@ -127,6 +127,12 @@ public final class TextOverride {
             float lh0 = lay0.getHeight() * k;
             if (lh0 > h && lh0 > 0) k = k * (h / lh0);
             float cw = nat * k, ch = lay.getHeight() * k;
+            // Never clip: if enlarged ranges make the styled text bigger than the layer canvas, shrink the whole
+            // thing uniformly until it fits (relative sizes between ranges are preserved).
+            float fit = 1f;
+            if (cw > w && cw > 0) fit = Math.min(fit, w / cw);
+            if (ch > h && ch > 0) fit = Math.min(fit, h / ch);
+            if (fit < 1f) { k *= fit; cw = nat * k; ch = lay.getHeight() * k; }
             float ox = al.contains("RIGHT") || al.contains("END") ? (w - cw) : (al.contains("LEFT") || al.contains("START") ? 0f : (w - cw) / 2f);
             canvas.save();
             canvas.translate(ox, (h - ch) / 2f);
