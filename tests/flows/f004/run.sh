@@ -36,7 +36,7 @@ adb shell input swipe 402 1434 402 1434 900; sleep 2; shot 13_selected
 adb shell input keyevent KEYCODE_BACK; sleep 2; shot 14_after_back
 adb shell input tap 489 1551; sleep 3; shot 15_style_tab
 adb shell input tap 647 1663; sleep 3; shot 16_fill_yellow
-adb shell input adb shell input tap 970 1551; sleep 2; adb shell input tap 489 1551; sleep 3; shot 17_after_tab_switch
+adb shell input tap 970 1551; sleep 2; adb shell input tap 489 1551; sleep 3; shot 17_after_tab_switch
 # force a repaint: seek the playhead on the ruler, then back (is the preview just cached?)
 adb shell input tap 900 1260; sleep 3; shot 17b_seek
 adb shell input tap 560 1260; sleep 3; shot 17c_seek_back
