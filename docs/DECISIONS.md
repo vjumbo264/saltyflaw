@@ -29,3 +29,6 @@
 - F-002 diagnostics: MarkerColorUi.DEBUG_TOASTS=true in the first fixed release shows "SaltyFlaw: marker long-press" on detection; failures always toast class+message. Remove the debug toast (flag=false) after Victor confirms on phone.
 
 - F-000B: the watched branch is `wip-dev` (not `wip`): a pre-existing branch `wip/f-002b-playhead-color` blocks creating `wip` (git ref directory conflict) and was not deleted. Results go to branch `wip-results` of the PRIVATE reference repo because screenshots show the original app's UI.
+
+## 2026-11-30: Replace, don't patch (Victor)
+Standard method for all features: own implementation behind minimal hooks, per subsystem, as needed. Details and rules in docs/METHOD.md. Reason: obfuscated code is hard to patch; our own code survives KeyFlaw updates with only the hooks to re-find.

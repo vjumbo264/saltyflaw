@@ -458,3 +458,6 @@ Append-only engineering notebook. Newest entries at the bottom. Never delete old
 - Measured from flow screenshots 22/23/24: yellow "World" bounding width 218 -> 496 -> 811 px, yellow pixels 4315 -> 27547 -> 53495 as slider goes 48 -> 152 -> 197. So per-range size DOES increase World only.
 - BUT 24_size_up2.png shows World glyphs CLIPPED (cut off top/bottom/sides) and the white "Keyflaw TeHello" text effectively gone (1047 white px). The layer bitmap/box is not grown to the larger span sizes (same known limitation as the dashed box). Size works, large sizes render clipped => F-004 NOT done.
 - Next: grow the text layer bitmap/layout bounds in TextOverride to the span-scaled layout (no shrink to old box), then rerun flow f004 and re-measure. Export check waived by Victor (not re-confirmed).
+
+### 2026-11-30T14:30:00Z — **KEY DECISION (Victor): REPLACE, DON'T PATCH. See docs/METHOD.md. THIS IS THE STANDARD METHOD FROM NOW ON.**
+- Instead of patching deep inside obfuscated original code, replace the subsystem's logic behind narrow hooks with our own code in mod/src/, one subsystem at a time, text first. Reference/original material stays in the private repo. Old-project compatibility is mandatory.

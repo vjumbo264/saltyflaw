@@ -1,3 +1,5 @@
+> **METHOD: read docs/METHOD.md first. We REPLACE subsystem logic with our own code behind small hooks; we do not patch deep in the original.**
+
 # SALTYFLAW: BUILD PROMPT (KeyFlaw mod, feature queue 1)
 
 ## STEP 0: CREDENTIALS (redacted in git)

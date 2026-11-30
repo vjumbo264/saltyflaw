@@ -1,3 +1,5 @@
+> **METHOD: read docs/METHOD.md first. We REPLACE subsystem logic with our own code behind small hooks; we do not patch deep in the original.**
+
 # SaltyFlaw
 
 An independent, community mod of the **KeyFlaw** Android video editor, by MOTIONSALT. It is an approved mod
