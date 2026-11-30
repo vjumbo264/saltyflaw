@@ -472,3 +472,6 @@ Append-only engineering notebook. Newest entries at the bottom. Never delete old
 - Chat sandbox has only a JRE, but `java -m jdk.compiler/com.sun.tools.javac.Main` works (no `--release 11`; no android.jar, so only pure-logic classes compile). Compiled TextSpans + TextSelection + their tests and ran TextSpansTests.run() and TextSelectionTests.run(): PASS (covers create, split, merge, edit-before/inside/after, delete-range, serialization round trip, old/bad data load).
 - Removed DEBUG_FORCE from TextOverride, deleted patches/F-004/DIAG_ON (recon patches now off), dropped layer-text from the 'wrap probe' log line.
 - Still open for F-004 done: canvas growth, project-file persistence (spans still keyed by text in SharedPreferences), merge wip-dev->main, rebase check, release.
+
+### 2026-11-30T18:10:00Z — Session 22: watch verification of cleanup (run 46477044147, commit 38ef3eb)
+- build ok 57s, flow f004 done (commit-to-screenshot 352s), 0 fatal exceptions. Cleanup (no DEBUG_FORCE, no DIAG_ON) did not break text spans. Next: own the text canvas size (absolute growth for enlarged spans), then persistence in the project file.
