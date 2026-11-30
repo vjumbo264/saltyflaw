@@ -578,6 +578,115 @@ def patch_glyph_draw(work: Path) -> str:
     return f"{f.name}.{m.group(1)} (glyph draw; holder {holder}: {','.join(fields)})"
 
 
+def patch_text_override(work: Path) -> str:
+    """F-004 (own renderer): at the start of the text/shape layer draw method (td5dR1AD in 1.6.0), when the layer content
+    is a text model whose text has stored spans, draw it ourselves with TextOverride.draw (per-range font/colour/size/
+    weight) and return. Otherwise the original code runs untouched. Names below are the 1.6.0 anchors; every one is
+    verified, a miss fails loudly."""
+    sig = re.compile(r"^\.method public ([\w$]+)\(L([\w$]+);L([\w$]+);L[\w$]+;L[\w$]+;L([\w$]+);L[\w$]+;L[\w$]+;JL[\w$]+;L[\w$]+;I\)V\n(.*?)^\.end method", re.M | re.S)
+    cands = []
+    for f in smali_files(work):
+        s = read(f)
+        if "->JRlVn4f:LYyDSzU9d;" not in s:
+            continue
+        for m in sig.finditer(s):
+            b = m.group(5)
+            if "LAbCk1;->jGzDquGpG" in b and "LgaPqQlT;->vrK4gU(LDuKQPd;JZ)" in b and "instance-of v1, v5, LDuKQPd;" in b:
+                cands.append((f, m))
+    if len(cands) != 1:
+        raise AnchorError("F004_TEXT_LAYER_DRAW", f"expected exactly one text-layer draw method (calls AbCk1.jGzDquGpG and gaPqQlT.vrK4gU), found {len(cands)}")
+    f, m = cands[0]
+    t = read(f)
+    body = m.group(5)
+    if "TextOverride" in body:
+        raise AnchorError("F004_TEXT_OVERRIDE_ALREADY_PATCHED", f.name)
+    need = ["Lrb0;->rdC00KvZj()LL1QvCB3O;", "LvqK2GbK;->fzZ6OQ2f(LL1QvCB3O;)Landroid/graphics/Canvas;", "LqK4un;->SxeTCYIx(I)J",
+            "LeeHYKftpN;->jYZG4Lgv(J)F", "LKR2XxHdAY;->fzZ6OQ2f()LxF8XICOE;", "LxF8XICOE;->v1mQyGQ4()F", "LxF8XICOE;->fzZ6OQ2f()F",
+            "LcUUiVm66;->l5z18uwsb(J)J", "LBS1bVLk;->fzZ6OQ2f:J", "LpMq06i;->invoke(Ljava/lang/Object;)Ljava/lang/Object;"]
+    for n in need:
+        if n not in body:
+            raise AnchorError("F004_TEXT_OVERRIDE_ANCHOR", f"expected '{n}' in the text-layer draw method")
+    mx = re.search(r"invoke-interface/range \{p1 \.\. p1\}, (L[\w$]+;->\w+\(\)Lrb0;)", body)
+    if not mx:
+        raise AnchorError("F004_TEXT_OVERRIDE_ANCHOR", "DrawScope->canvas-holder call not found")
+    scope_call = mx.group(1)
+    mi = re.search(r"^    (?!\.)[a-z][^\n]*\n", body, re.M)
+    pos = m.start(5) + mi.start()
+    P = PKG
+    code = f"""    move-object/from16 v1, p2
+    iget-object v0, v1, LKR2XxHdAY;->JRlVn4f:LYyDSzU9d;
+    instance-of v2, v0, LDuKQPd;
+    if-eqz v2, :sf_skip
+    if-eqz p7, :sf_skip
+    check-cast v0, LDuKQPd;
+    iget-object v3, v0, LDuKQPd;->fzZ6OQ2f:Ljava/lang/String;
+    invoke-static {{v3}}, {P}/TextOverride;->has(Ljava/lang/String;)Z
+    move-result v2
+    if-eqz v2, :sf_skip
+    move-object/from16 v21, v3
+    move-object/from16 v4, p1
+    invoke-interface {{v4}}, {scope_call}
+    move-result-object v5
+    invoke-virtual {{v5}}, Lrb0;->rdC00KvZj()LL1QvCB3O;
+    move-result-object v5
+    invoke-static {{v5}}, LvqK2GbK;->fzZ6OQ2f(LL1QvCB3O;)Landroid/graphics/Canvas;
+    move-result-object v5
+    move-object/from16 v20, v5
+    invoke-virtual {{v1}}, LKR2XxHdAY;->fzZ6OQ2f()LxF8XICOE;
+    move-result-object v6
+    invoke-virtual {{v6}}, LxF8XICOE;->v1mQyGQ4()F
+    move-result v7
+    move/from16 v22, v7
+    invoke-virtual {{v6}}, LxF8XICOE;->fzZ6OQ2f()F
+    move-result v7
+    move/from16 v23, v7
+    const/4 v8, 0x1
+    invoke-static/range {{v8 .. v8}}, LqK4un;->SxeTCYIx(I)J
+    move-result-wide v8
+    invoke-interface {{v4, v8, v9}}, LeeHYKftpN;->jYZG4Lgv(J)F
+    move-result v7
+    move/from16 v24, v7
+    iget v7, v0, LDuKQPd;->v1mQyGQ4:F
+    move/from16 v25, v7
+    iget-object v7, v0, LDuKQPd;->VcEHm:Ljava/lang/String;
+    move-object/from16 v26, v7
+    iget-object v7, v0, LDuKQPd;->vrK4gU:Lei6leFe;
+    invoke-virtual {{v7}}, Lei6leFe;->v1mQyGQ4()I
+    move-result v7
+    move/from16 v27, v7
+    iget-object v7, v0, LDuKQPd;->YAIuae:Lkc8VP1;
+    move-object/from16 v28, v7
+    iget v7, v0, LDuKQPd;->dIMoPdwA:F
+    move/from16 v29, v7
+    iget-object v7, v0, LDuKQPd;->URJ8dKDdJ:LeX5Hta;
+    move-object/from16 v30, v7
+    iget-wide v6, v0, LDuKQPd;->cXGPd:J
+    invoke-static {{v6, v7}}, LcUUiVm66;->l5z18uwsb(J)J
+    move-result-wide v6
+    new-instance v8, LBS1bVLk;
+    invoke-direct {{v8, v6, v7}}, LBS1bVLk;-><init>(J)V
+    move-object/from16 v9, p5
+    invoke-interface {{v9, v8}}, LpMq06i;->invoke(Ljava/lang/Object;)Ljava/lang/Object;
+    move-result-object v8
+    check-cast v8, LBS1bVLk;
+    iget-wide v6, v8, LBS1bVLk;->fzZ6OQ2f:J
+    invoke-static {{v6, v7}}, LcUUiVm66;->htdfeW(J)I
+    move-result v7
+    move/from16 v31, v7
+    const-string v7, "U8NqM"
+    move-object/from16 v32, v7
+    const-string v7, "v1mQyGQ4"
+    move-object/from16 v33, v7
+    invoke-static/range {{v20 .. v33}}, {P}/TextOverride;->draw(Landroid/graphics/Canvas;Ljava/lang/String;FFFFLjava/lang/String;ILjava/lang/Object;FLjava/lang/Object;ILjava/lang/String;Ljava/lang/String;)Z
+    move-result v2
+    if-eqz v2, :sf_skip
+    return-void
+    :sf_skip
+"""
+    f.write_text(t[:pos] + code + t[pos:], encoding="utf-8")
+    return f"{f.name}.{m.group(1)} (text-layer draw override)"
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--work-dir", required=True, type=Path)
@@ -589,7 +698,7 @@ def main() -> None:
     r2 = patch_renderer_run(a.work_dir)
     r3 = patch_layout_wrap(a.work_dir)
     r4 = patch_paragraph_wrap(a.work_dir)
-    r5 = patch_glyph_draw(a.work_dir)
+    r5 = patch_glyph_draw(a.work_dir) + ' ' + patch_text_override(a.work_dir)
     dg = diag_wrap_drawtext(a.work_dir, a.repo_root) + ' ' + diag_probe(a.work_dir, a.repo_root) + ' ' + diag_framework(a.work_dir, a.repo_root) + ' ' + diag_dukqpd(a.work_dir, a.repo_root)
     t = patch_textfieldvalue(a.work_dir)
     c = patch_text_model_copy(a.work_dir)
