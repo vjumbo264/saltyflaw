@@ -48,7 +48,8 @@ adb shell input tap 230 2060; sleep 4; shot 22_serif
 # export probe: overflow menu top-right
 adb shell input tap 1010 225; sleep 3; shot 30_overflow
 adb shell input keyevent KEYCODE_BACK; sleep 2
-adb shell input tap 880 220; sleep 3; shot 31_topicon2
+adb shell input keyevent KEYCODE_BACK; sleep 2
+adb shell input tap 66 1577; sleep 3; shot 32_nolayer
 adb shell input tap 1000 1050; sleep 2; shot 18_other
 adb logcat -d | grep -i "SaltyFlaw" | tail -20 > "$O/sf_log.txt"
 adb logcat -d > "$O/logcat.txt"
