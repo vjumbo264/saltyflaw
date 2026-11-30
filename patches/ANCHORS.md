@@ -6,7 +6,7 @@ Every patch script under `patches/<feature-id>/apply.py` uses **semantic pattern
 1. `F-000` — Foundation, branding, icons, authority, version, gate bypass, suite scan dirs
 2. `F-002` — Marker color selection via long-press
 3. `F-003` — Preview channel view switcher (`Normal`/`R`/`G`/`B`/`A`) *(pending)*
-4. `F-004` — Per-selection text styling spans *(pending)*
+4. `F-004` — Per-selection text styling spans *(done)*
 5. `F-005` — Flow animation Text Explosion parameter + seeded Random *(pending)*
 6. `F-001` — MSPACK multi-layer & cross-time effects engine *(pending)*
 
@@ -91,6 +91,8 @@ Every patch script under `patches/<feature-id>/apply.py` uses **semantic pattern
 - Text tab: string-table entries "Type text here..." and "Font" -> the one helper class using both getters (F004_HELPER_CLASS); its text-row method `(String, Modifier, Composer, int)V` (F004_TEXT_ROW_SIG); the one caller that also calls the font-row method (F004_TAB_CLASS); hook inserted after that call.
 - Row composable: the unique static `(String,String,boolean,<Function1 interface>,<composer>,int)V` (F004_ROW_COMPOSABLE). Kotlin Unit singleton found via the `"kotlin.Unit"` string (F004_UNIT).
 - F-004 glyph-run method (the preview path): the single method with signature `(Canvas, String, int, int, X, int, Y, Paint)V` containing exactly one `Canvas.drawTextRun`; hook = entry of method (`TextSpanHook.apply(p1,p2,p7)`). Fails with F004_RUN_METHOD / F004_RUN_LOCALS / F004_RUN_REGS.
+- F-004 own text renderer (`patch_text_override`, FRAGILE: obfuscated 1.6.0 names): the single public text/shape layer draw method with a 9-object signature, whose body contains calls to `AbCk1.jGzDquGpG` and `gaPqQlT.vrK4gU(DuKQPd,J,Z)` and `instance-of DuKQPd`, in a class that references field `JRlVn4f:LYyDSzU9d`. Ten further member references are verified (F004_TEXT_OVERRIDE_ANCHOR). Fails with F004_TEXT_LAYER_DRAW. Hook = start of the method: if the layer content is the text model and `TextOverride.has(text)`, our `TextOverride.draw` paints and returns, otherwise the original runs. After a KeyFlaw update re-find the method from the same string/call shapes.
+- `patch_glyph_draw` (AbCk1.jGzDquGpG) never fires for plain text in 1.6.0 (see FINDINGS); it is harmless and kept only as an anchor for the original's per-glyph path.
 
 ## F-005 (added session 15)
 - F005_SELECTOR_END_SWEEP: static method (Spec,long,long)->Spec in the preset class (sweeps SEL_END 0->100). Used by OUT presets like Pop Out. Distinct from the (Spec,J,J,Z) SEL_START sweep used by IN presets.

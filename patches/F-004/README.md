@@ -14,3 +14,10 @@ Status: step 1 (colour, preview). TODO: font family, project-file persistence, e
 Empty selection + OK = clear all part styles (whole layer as before).
 
 UI note: Victor's prototype (docs/reference/f004-ui-prototype.html) wants a preview box + two buttons (Edit Text / Highlight Parts) and a scope badge. The existing text row already is the preview+edit; this row is the interim entry to the Highlight window. A closer match (blue button, scope badge) is a later UI refinement.
+
+## Final state (F-004 done, 2026-11-30)
+- Highlight Parts row in the Text tab -> window to pick the range -> existing app pickers set colour, font family, weight and size for ONLY that range. No range = whole layer, exactly as before.
+- Rendering: `TextOverride` (own StaticLayout renderer) is called from the text-layer draw hook; layers without spans never reach it, so old projects render identically. Preview and the export preview use the same path (flow screenshot 37_exporting).
+- Span model `TextSpans` (shift/trim on insert, delete, replace; JSON round trip; bad data loads as no spans) is covered by JVM tests (TextSpansTests, TextSelectionTests, StyleScopeTests).
+- Storage: `SpanStore`, a side table keyed by the layer's exact text, saved in app SharedPreferences. Original projects and earlier builds are not touched (missing spans = old behaviour).
+- Known limitations (decided, not defects): (1) size is relative inside the layer box: an enlarged range grows relative to the rest and the whole text is fitted into the layer canvas instead of enlarging the box; use the layer transform to make everything bigger. Growing the canvas needs the original layout code and belongs with F-006 (wrap box). (2) Spans live in the app, not inside the .project file, so they do not travel with a project copied to another device, and two layers with identical text share spans.

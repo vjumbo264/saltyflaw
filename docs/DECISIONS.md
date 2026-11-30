@@ -32,3 +32,7 @@
 
 ## 2026-11-30: Replace, don't patch (Victor)
 Standard method for all features: own implementation behind minimal hooks, per subsystem, as needed. Details and rules in docs/METHOD.md. Reason: obfuscated code is hard to patch; our own code survives KeyFlaw updates with only the hooks to re-find.
+
+## 2026-11-30: F-004 closed with two documented limits (Victor asked to finish F-004)
+- Per-range size is relative within the layer box (no canvas growth). Reason: the box size comes from the original obfuscated layout code; changing it is the same work as F-006's wrap box, which will own the text bounds. Spans of colour, font, weight and size are fully supported.
+- Spans are stored in a side table keyed by the layer text (SharedPreferences) instead of the .project file. Reason: the original text model is immutable and shared by dozens of classes; writing into the project format risks old/new project compatibility. Old projects are untouched. Revisit when Victor receives the source or when the project format is owned by our own subsystem (METHOD.md).
